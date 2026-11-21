@@ -2,7 +2,10 @@
 
 * SHA-256 of every file is checked against manifest.json before any file is parsed.
 * Each Parquet schema must match the contract in ``mgip.generation.schema`` exactly
-  (names, order, Arrow types, nullability).
+  (names, order, Arrow types, nullability). A run is checked against the contract of its own
+  manifest schema_version (SUPPORTED_SCHEMA_VERSIONS). An older run is then upgraded additively
+  (``upgrade_table``): 2.0.0 returns get NULL lifecycle timestamps (unknown, never guessed) and
+  lifecycle_version = 1.
 * The Arrow tables are what gets loaded. The pandas view used for validation keeps:
     - non-null integers as int64/int16 (numpy), nullable integers as ``Int64`` (never float64);
     - money as ``ArrowDtype(decimal128)`` (exact, never float);
@@ -22,7 +25,14 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from mgip.exceptions import DataValidationError
-from mgip.generation.schema import SCHEMA_VERSION, TABLE_ORDER, TABLES, TableSchema
+from mgip.generation.schema import (
+    SCHEMA_VERSION,
+    SUPPORTED_SCHEMA_VERSIONS,
+    TABLE_ORDER,
+    TableSchema,
+    contract_for,
+    upgrade_table,
+)
 from mgip.generation.writer import MANIFEST
 
 
@@ -83,10 +93,13 @@ def verify_run_files(run_dir: Path) -> RunFiles:
         (run.passed_checks.append(name) if ok else run.issues.append(IntegrityIssue(name, detail)))
 
     check(
-        "manifest.schema_version matches contract",
-        m["schema_version"] == SCHEMA_VERSION,
-        f"{m['schema_version']} != {SCHEMA_VERSION}",
+        "manifest.schema_version is a supported contract",
+        m["schema_version"] in SUPPORTED_SCHEMA_VERSIONS,
+        f"{m['schema_version']} not in {SUPPORTED_SCHEMA_VERSIONS} (current {SCHEMA_VERSION})",
     )
+    if not run.ok:
+        return run
+    contract = contract_for(m["schema_version"])
     check(
         "manifest lists exactly the contract tables",
         set(m["files"]) == set(TABLE_ORDER),
@@ -120,7 +133,7 @@ def verify_run_files(run_dir: Path) -> RunFiles:
                 meta.num_rows == m["row_counts"][name],
                 f"parquet={meta.num_rows} manifest={m['row_counts'][name]}",
             )
-            problems = schema_problems(pq.read_schema(path), TABLES[name])
+            problems = schema_problems(pq.read_schema(path), contract[name])
             check(f"{name}: Parquet schema matches contract", not problems, "; ".join(problems))
     return run
 
@@ -139,11 +152,15 @@ def schema_problems(actual: pa.Schema, contract: TableSchema) -> list[str]:
 
 
 def read_table(run_dir: Path, manifest: dict[str, Any], name: str) -> pa.Table:
+    """Read one table, verify it against its run's contract, return it in the CURRENT contract."""
+    version = manifest["schema_version"]
+    if version not in SUPPORTED_SCHEMA_VERSIONS:
+        raise DataValidationError(f"unsupported schema_version {version}")
     table = pq.read_table(run_dir / manifest["files"][name]["path"])
-    problems = schema_problems(table.schema, TABLES[name])
+    problems = schema_problems(table.schema, contract_for(version)[name])
     if problems:
         raise DataValidationError(f"{name}: schema mismatch: {'; '.join(problems)}")
-    return table
+    return upgrade_table(name, table, version)
 
 
 def to_typed_frame(table: pa.Table, contract: TableSchema | None = None) -> pd.DataFrame:

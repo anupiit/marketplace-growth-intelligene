@@ -29,7 +29,7 @@ data/raw/<run_id>/            mgip validate                         mgip load
 
 | Family | What | Severity |
 |---|---|---|
-| integrity | manifest keys, schema version, SHA-256 of 11 tables + 3 truth files, fingerprint, row counts, exact Parquet schema (names, order, Arrow types, nullability) | error. Nothing is parsed if this fails |
+| integrity | manifest keys, supported schema version (2.1.0 current, 2.0.0 legacy; a run is checked against its own contract, then upgraded, see [MIGRATIONS.md](MIGRATIONS.md)), SHA-256 of 11 tables + 3 truth files, fingerprint, row counts, exact Parquet schema (names, order, Arrow types, nullability) | error. Nothing is parsed if this fails |
 | config | snapshot hash = manifest `config_hash`; KPI shared definitions and attribution rules unchanged since generation | error |
 | schema | pandera: nullability, PK uniqueness, value domains (from the KPI catalog and the run's own config), ranges, money ≥ / > 0 | error |
 | primary_key … reviews | the Phase 2 checks, re-run on the typed files | error |

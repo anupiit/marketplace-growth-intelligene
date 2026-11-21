@@ -136,10 +136,11 @@ ALTER TABLE mart.agg_seller_monthly
 -- Evaluation window per KPI catalog seller_defect_rate: lines ordered in
 --   [snapshot - return_window - risk_window, snapshot - return_window)
 -- so components (c) and (d) are mature. STRICTLY POINT-IN-TIME: every component uses only events
--- observable before snapshot_date (the AS-OF block below). Return rejections carry no timestamp
--- in core, so a historical snapshot can't know them: a seller-fault request counts as not
--- rejected until the data-end snapshot, where final statuses are observed. A change to any event
--- after a snapshot can't change that snapshot's row (tests/integration/test_mart_point_in_time.py).
+-- observable before snapshot_date (the AS-OF block below). Since Phase 5B a return's rejection
+-- is dated (core.returns.rejected_ts, lifecycle_version 2), so (c) excludes a request only once
+-- its rejection had happened. Legacy rows (lifecycle_version 1) keep the Phase 4 treatment:
+-- not rejected until the data-end snapshot. A change to any event after a snapshot can't change
+-- that snapshot's row (tests/integration/test_mart_point_in_time.py, test_return_lifecycle_*).
 -- Tier precedence: insufficient_data (lines < min_lines) > high > medium > low.
 -- =============================================================================================
 DROP TABLE IF EXISTS mart.seller_risk_rule_tiers CASCADE;
@@ -206,12 +207,22 @@ w AS (
             coalesce(i.handling_deadline_ts < sn.snapshot_date
                      AND NOT coalesce(i.shipped_ts <= i.handling_deadline_ts, false)
                      AND NOT coalesce(i.cancelled_ts < i.handling_deadline_ts, false), false) AS f_late,
-            -- (c) a seller-fault return REQUEST made before the snapshot. Rejections carry no
-            --     timestamp, so a request counts as not rejected at any historical snapshot; its final
-            --     status is used only once observable, at the data-end snapshot.
-            coalesce(CASE WHEN sn.snapshot_date >= p.snapshot_date
-                          THEN i.seller_fault_return_ts < sn.snapshot_date
-                          ELSE i.seller_fault_return_request_ts < sn.snapshot_date END, false) AS f_return,
+            -- (c) a seller-fault return OBSERVABLE as not rejected at the snapshot: requested before
+            --     it and not rejected before it. Pending, approved, received and refunded requests all
+            --     count; receipt, approval and refund times do not change (c).
+            --     * lifecycle_version 2: rejected_ts is the evidence. A rejection decided at or after
+            --       the snapshot is unknown at it, so the request still counts there.
+            --     * lifecycle_version 1 (legacy, rejection undated): a request counts as not rejected
+            --       at every historical snapshot. Its final status is used only at the data-end
+            --       snapshot, where it is observed (the Phase 4 rule, unchanged; never guessed).
+            EXISTS (
+                SELECT 1 FROM mart.fct_returns r
+                WHERE r.order_item_id = i.order_item_id AND r.is_seller_fault
+                  AND r.requested_ts < sn.snapshot_date
+                  AND CASE WHEN r.lifecycle_version = 2
+                           THEN NOT coalesce(r.rejected_ts < sn.snapshot_date, false)
+                           ELSE sn.snapshot_date < p.snapshot_date OR NOT r.is_rejected END
+            ) AS f_return,
             -- (d) negative verified review posted before the snapshot
             coalesce(i.negative_review_ts < sn.snapshot_date, false) AS f_review
     ) a

@@ -21,6 +21,7 @@ from sqlalchemy import Engine
 
 from mgip.analytics import attribution as attr
 from mgip.analytics.kpi_catalog import KpiCatalog
+from mgip.generation.schema import CURRENT_LIFECYCLE_VERSION
 
 CORE_COLUMNS: dict[str, str] = {
     "orders": (
@@ -40,7 +41,8 @@ CORE_COLUMNS: dict[str, str] = {
         "shipment_id, order_id, seller_id, shipped_ts, promised_delivery_date, delivered_ts"
     ),
     "returns": (
-        "return_id, order_item_id, requested_ts, return_reason, return_status, refund_amount"
+        "return_id, order_item_id, requested_ts, return_reason, return_status, refund_amount, "
+        "rejected_ts, lifecycle_version"
     ),
     "reviews": "review_id, order_item_id, seller_id, rating, review_ts",
     "sellers": "seller_id, onboarded_ts",
@@ -352,6 +354,25 @@ def compute_cohorts(core: dict[str, pd.DataFrame], p: RefParams) -> pd.DataFrame
     return pd.DataFrame(rows)
 
 
+def observable_fault_return_lines(
+    core: dict[str, pd.DataFrame], p: RefParams, s: pd.Timestamp
+) -> set[int]:
+    """Order lines with a seller-fault return that is observable as not rejected before ``s``.
+
+    Requested before s, and not rejected before s. Full-lifecycle rows (lifecycle_version 2) are
+    judged on rejected_ts. Legacy rows (version 1, rejection undated) count as not rejected at every
+    historical snapshot, and their final status is used only at the data-end snapshot.
+    """
+    sd = p.catalog.shared_definitions
+    r = core["returns"]
+    r = r[r["return_reason"].isin(sd.seller_fault_return_reasons) & (r["requested_ts"] < s)]
+    full = r["lifecycle_version"] == CURRENT_LIFECYCLE_VERSION
+    rejected_before = r["rejected_ts"].notna() & (r["rejected_ts"] < s)
+    legacy_ok = (s < p.snapshot_date) | (r["return_status"] != "rejected")
+    keep = np.where(full, ~rejected_before, legacy_ok)
+    return {int(x) for x in r.loc[keep, "order_item_id"]}
+
+
 def compute_risk_tiers(
     core: dict[str, pd.DataFrame], p: RefParams, lines: pd.DataFrame | None = None
 ) -> pd.DataFrame:
@@ -377,9 +398,7 @@ def compute_risk_tiers(
             & ~(w["shipped_ts"].notna() & (w["shipped_ts"] <= w["deadline"]))
             & ~(w["cancelled_ts"].notna() & (w["cancelled_ts"] < w["deadline"]))
         )
-        # final return status is observable only at the data-end snapshot
-        ret_ts = w["fault_return_ts"] if s >= p.snapshot_date else w["fault_request_ts"]
-        f_return = ret_ts.notna() & (ret_ts < s)
+        f_return = w["order_item_id"].isin(observable_fault_return_lines(core, p, s))
         f_review = w["negative_ts"].notna() & (w["negative_ts"] < s)
         flags = pd.DataFrame(
             {
@@ -444,9 +463,15 @@ def compute_risk_tiers(
                 {
                     "seller_id": int(seller_id),
                     "snapshot_date": s.tz_localize(None),
+                    "window_start": lo.tz_localize(None),
+                    "window_end": hi.tz_localize(None),
                     "lines": lines_n,
                     "defect_lines": vals["defects"],
-                    "seller_defect_rate": metrics["seller_defect_rate"],
+                    "seller_fault_cancel_lines": vals["f_cancel"],
+                    "late_handling_lines": vals["f_late"],
+                    "seller_fault_return_lines": vals["f_return"],
+                    "verified_reviews": n_rev,
+                    **metrics,
                     "risk_tier": tier,
                     "breached_high": sorted(high),
                     "breached_medium": sorted(medium),

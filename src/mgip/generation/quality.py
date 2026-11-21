@@ -20,7 +20,13 @@ import yaml
 from mgip.analytics import attribution as attr
 from mgip.config.settings import PROJECT_ROOT
 from mgip.generation.generator import GeneratedDataset
-from mgip.generation.schema import PAYMENT_STATUSES, SHIPMENT_STATUSES, TABLES
+from mgip.generation.schema import (
+    CURRENT_LIFECYCLE_VERSION,
+    LEGACY_LIFECYCLE_VERSION,
+    PAYMENT_STATUSES,
+    SHIPMENT_STATUSES,
+    TABLES,
+)
 
 # Acceptance tolerances for generated data versus config targets
 UNATTRIBUTED_TOLERANCE = 0.01  # absolute, share of orders
@@ -286,6 +292,14 @@ class _Checker:
             "returns.received_ts >= requested_ts",
             (r["received_ts"] < r["requested_ts"]).sum(),
         )
+        # Lifecycle chronology (authorization-first): requested <= decision <= received <= refunded
+        for later, earlier in (
+            ("approved_ts", "requested_ts"),
+            ("rejected_ts", "requested_ts"),
+            ("received_ts", "approved_ts"),
+            ("refunded_ts", "received_ts"),
+        ):
+            self.add("timestamp", f"returns.{later} >= {earlier}", (r[later] < r[earlier]).sum())
 
         rv = t["reviews"]
         ver = rv[
@@ -306,6 +320,29 @@ class _Checker:
                 | (unv["review_ts"] < unv["customer_id"].map(cust_signup))
             ).sum(),
         )
+
+    def _return_lifecycle(self, r: pd.DataFrame) -> None:
+        """Status <-> timestamp combinations (mirrors the core CHECKs of sql/ddl/004)."""
+        version = r["lifecycle_version"]
+        legacy, full = version == LEGACY_LIFECYCLE_VERSION, version == CURRENT_LIFECYCLE_VERSION
+        approved, rejected = r["approved_ts"].notna(), r["rejected_ts"].notna()
+        refunded = r["refunded_ts"].notna()
+        status = r["return_status"]
+        self.add("business", "returns.lifecycle_version in (1, 2)", (~(legacy | full)).sum())
+        self.add(
+            "business",
+            "legacy returns carry no approval/rejection/refund timestamps",
+            (legacy & (approved | rejected | refunded)).sum(),
+        )
+        self.add(
+            "business", "approval and rejection are mutually exclusive", (approved & rejected).sum()
+        )
+        mismatch = (
+            (approved != status.isin(["approved", "received", "refunded"]))
+            | (rejected != (status == "rejected"))
+            | (refunded != (status == "refunded"))
+        )
+        self.add("business", "lifecycle timestamps match return_status", (full & mismatch).sum())
 
     def _line_delivered(self) -> pd.Series:
         items = self.t["order_items"]
@@ -484,6 +521,7 @@ class _Checker:
             "received_ts set only for received/refunded returns",
             (r["return_status"].isin(["received", "refunded"]) != r["received_ts"].notna()).sum(),
         )
+        self._return_lifecycle(r)
         self.add(
             "business",
             "returns only for delivered lines",

@@ -1,10 +1,10 @@
 # Customer Analytics Report (Phase 5A)
 
-> **SYNTHETIC DATA: patterns reflect generator assumptions, not a real business.** Run `full_s42_a`, data-end snapshot 2026-01-01 00:00:00+00:00. Customer lifetimes and
+> **SYNTHETIC DATA: patterns reflect generator assumptions, not a real business.** Run `full_s42_c`, data-end snapshot 2026-01-01 00:00:00+00:00. Customer lifetimes and
 > purchase rates are generated from documented assumptions (config/data_generation.yaml), so the retention
 > and churn patterns below describe the synthetic dataset. They are not evidence about real customers.
 
-Generated 2026-11-21T13:07:47+00:00 by `mgip analyze customers`. All values are computed from the mart.
+Generated 2026-11-21T17:40:12+00:00 by `mgip analyze customers`. All values are computed from the mart.
 
 ## Definitions (config/customer_analytics.yaml)
 

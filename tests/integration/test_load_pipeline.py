@@ -306,8 +306,9 @@ def test_all_constraints_validated(app_engine: Engine) -> None:
         ).all()
     kinds = {r[0]: (r[1], r[2]) for r in rows}
     assert kinds["p"][0] == len(TABLE_ORDER)  # one PK per table
-    # Exact counts from sql/ddl/001_core.sql (NOT NULL is not a pg_constraint row in PG 16)
-    assert (kinds["f"][0], kinds["c"][0], kinds["u"][0]) == (18, 55, 5)
+    # Exact counts: sql/ddl/001_core.sql (18 FK, 55 CHECK, 5 UNIQUE) + 004 (5 lifecycle CHECKs).
+    # NOT NULL is not a pg_constraint row in PG 16.
+    assert (kinds["f"][0], kinds["c"][0], kinds["u"][0]) == (18, 55 + 5, 5)
     assert all(valid for _, valid in kinds.values())
 
 

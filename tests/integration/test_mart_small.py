@@ -18,6 +18,7 @@ from mgip.pipeline.loader import load_run
 from mgip.pipeline.quality import run_quality
 from mgip.pipeline.transform import run_transform
 from tests.integration.mart_helpers import kpi_mismatches, mart_digest, ref_params
+from tests.integration.risk_helpers import risk_mismatches
 
 pytestmark = pytest.mark.integration
 
@@ -26,7 +27,7 @@ pytestmark = pytest.mark.integration
 def small_mart(app_engine: Engine, validated_run: Path, workspace: dict[str, Path]) -> Engine:
     load_run(validated_run, app_engine, workspace["processed"])
     result = run_transform(app_engine, workspace["raw"])
-    assert all(v == 0 for v in result.assertions.values()) and len(result.assertions) == 23
+    assert all(v == 0 for v in result.assertions.values()) and len(result.assertions) == 24
     return app_engine
 
 
@@ -96,18 +97,10 @@ def test_cohorts_match_reference(small_mart: Engine) -> None:
 
 
 def test_risk_tiers_match_reference(small_mart: Engine) -> None:
-    ref = kref.compute_risk_tiers(kref.load_core(small_mart), ref_params(small_mart))
-    sql = frame(
-        small_mart,
-        "SELECT seller_id, snapshot_date, lines, defect_lines, risk_tier, breached_high, "
-        "breached_medium FROM mart.seller_risk_rule_tiers ORDER BY snapshot_date, seller_id",
-    )
-    ref = ref.sort_values(["snapshot_date", "seller_id"]).reset_index(drop=True)
-    assert len(ref) == len(sql) > 0
-    for col in ("seller_id", "lines", "defect_lines", "risk_tier"):
-        assert ref[col].tolist() == sql[col].tolist(), col
-    assert [sorted(x) for x in ref["breached_high"]] == [sorted(x) for x in sql["breached_high"]]
-    assert "insufficient_data" in set(sql["risk_tier"])
+    """Every column of seller_risk_rule_tiers matches the independent reference."""
+    problems, sql = risk_mismatches(small_mart, kref.load_core(small_mart), ref_params(small_mart))
+    assert problems == []
+    assert len(sql) > 0 and "insufficient_data" in set(sql["risk_tier"])
 
 
 def test_seller_monthly_recomputed_from_lines(small_mart: Engine) -> None:
@@ -226,7 +219,7 @@ def test_quality_command_passes_and_detects_failure(
     small_mart: Engine, workspace: dict[str, Path]
 ) -> None:
     ok = run_quality(small_mart)
-    assert ok.passed and len(ok.results) == 9 + 23
+    assert ok.passed and len(ok.results) == 9 + 24
     # A corruption every CHECK constraint allows, but the daily-vs-summary reconciliation catches
     with small_mart.begin() as conn:
         conn.execute(

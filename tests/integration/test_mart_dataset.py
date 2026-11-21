@@ -81,20 +81,12 @@ def test_cohorts_match_reference(main_engine: Engine, core: dict[str, pd.DataFra
 
 
 def test_risk_tiers_match_reference(main_engine: Engine, core: dict[str, pd.DataFrame]) -> None:
-    ref = kref.compute_risk_tiers(core, ref_params(main_engine)).sort_values(
-        ["snapshot_date", "seller_id"]
-    )
-    with main_engine.connect() as conn:
-        sql = pd.read_sql(
-            text(
-                "SELECT seller_id, lines, defect_lines, risk_tier FROM mart.seller_risk_rule_tiers "
-                "ORDER BY snapshot_date, seller_id"
-            ),
-            conn,
-        )
-    assert len(ref) == len(sql)
-    for col in ("seller_id", "lines", "defect_lines", "risk_tier"):
-        assert ref[col].tolist() == sql[col].tolist(), col
+    """Every column of seller_risk_rule_tiers matches the independent reference."""
+    from tests.integration.risk_helpers import risk_mismatches  # noqa: PLC0415
+
+    problems, sql = risk_mismatches(main_engine, core, ref_params(main_engine))
+    assert problems == []
+    assert len(sql) > 0
 
 
 def test_all_assertions_pass(main_engine: Engine) -> None:

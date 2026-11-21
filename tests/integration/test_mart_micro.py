@@ -237,7 +237,21 @@ ROWS: dict[str, list[tuple]] = {  # type: ignore[type-arg]
         ),
         (4, 4, 2, "carrier_d", "express", "2024-02-26T09:00Z", "2024-02-28", None, "lost"),
     ],
-    "returns": [(1, 1, "2024-01-20T09:00Z", "damaged", "refunded", "9.00", "2024-01-25T09:00Z")],
+    "returns": [  # full lifecycle (core-2.1.0): approved 01-21, received 01-25, refunded 01-26
+        (
+            1,
+            1,
+            "2024-01-20T09:00Z",
+            "damaged",
+            "refunded",
+            "9.00",
+            "2024-01-25T09:00Z",
+            "2024-01-21T09:00Z",
+            None,
+            "2024-01-26T09:00Z",
+            2,
+        )
+    ],
     "reviews": [
         (1, 2, 1, 2, 2, 2, "Arrived late.", "2024-01-20T10:00Z", True),
         (2, 4, 2, 1, 1, 5, None, "2024-01-26T10:00Z", True),

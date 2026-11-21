@@ -133,6 +133,14 @@ assumptions:
     partial_refund_share: 0.10
     seller_quality_effect: 0.5            # weight of seller quality in return probability
     seller_fault_quality_exponent: 1.5    # how strongly low quality shifts reasons to seller-fault
+    # Lifecycle delays (Phase 5B, generator 0.2.0). Authorization-first process:
+    #   requested -> approved | rejected (decision) -> received (approved only) -> refunded.
+    # A rejection is decided without physical receipt. Uniform delays in days. These values equal
+    # the constants used before 0.2.0, so seed-for-seed the existing columns are unchanged.
+    lifecycle:
+      request_to_decision: { distribution: uniform, low_days: 0.5, high_days: 3.0 }
+      approval_to_receipt: { distribution: uniform, low_days: 2.0, high_days: 10.0 }
+      receipt_to_refund:   { distribution: uniform, low_days: 0.5, high_days: 3.0 }
   reviews:
     verified_review_rate: 0.22            # share of delivered lines that get a review
     unverified_reviews_per_1k_lines: 5    # reviews with no order_item (verified_purchase = false)

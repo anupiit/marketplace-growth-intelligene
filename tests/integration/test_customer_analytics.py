@@ -148,7 +148,8 @@ def test_future_events_cannot_change_past_customer_snapshots(
         ).rowcount
         conn.execute(
             text(
-                "UPDATE core.returns SET return_status = 'rejected', refund_amount = NULL, received_ts = NULL"
+                "UPDATE core.returns SET return_status = 'rejected', refund_amount = NULL, received_ts = NULL, "
+                "approved_ts = NULL, refunded_ts = NULL, rejected_ts = requested_ts"
             )
         )
     assert removed > 0
@@ -180,7 +181,8 @@ def test_zero_value_buyer_scores_m1_in_sql(built: Engine, workspace: dict[str, P
         params = {"c": cid}
         conn.execute(
             text(
-                "UPDATE core.returns SET return_status = 'rejected', refund_amount = NULL, received_ts = NULL "
+                "UPDATE core.returns SET return_status = 'rejected', refund_amount = NULL, received_ts = NULL, "
+                "approved_ts = NULL, refunded_ts = NULL, rejected_ts = requested_ts "
                 "WHERE order_item_id IN (SELECT i.order_item_id FROM core.order_items i "
                 "JOIN core.orders o USING (order_id) WHERE o.customer_id = :c)"
             ),
@@ -200,7 +202,7 @@ def test_zero_value_buyer_scores_m1_in_sql(built: Engine, workspace: dict[str, P
             ),
             params,
         )
-    run_transform(built, workspace["raw"])  # all 23 mart assertions must still pass
+    run_transform(built, workspace["raw"])  # all mart assertions must still pass
     rows = df(
         built,
         "SELECT merchandise_value, is_nonpositive_value, m_score, primary_category_share "

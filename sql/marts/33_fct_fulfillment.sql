@@ -96,6 +96,12 @@ CREATE TABLE mart.fct_returns (
     received_ts        TIMESTAMPTZ    NULL,
     delivered_ts       TIMESTAMPTZ    NOT NULL,
     days_to_return     NUMERIC        NOT NULL,   -- requested_ts - delivered_ts, in days
+    -- Phase 5B lifecycle (core-2.1.0). lifecycle_version 1 = legacy row: decision/refund times
+    -- unknown (NULL). Historical seller risk reads these via sql/marts/41 (no final-status shortcut).
+    approved_ts        TIMESTAMPTZ    NULL,
+    rejected_ts        TIMESTAMPTZ    NULL,
+    refunded_ts        TIMESTAMPTZ    NULL,
+    lifecycle_version  SMALLINT       NOT NULL,
     CONSTRAINT pk_fct_returns PRIMARY KEY (return_id),
     CONSTRAINT ck_fr_refund CHECK ((refund_amount IS NOT NULL) = is_completed),
     CONSTRAINT ck_fr_days CHECK (days_to_return >= 0)
@@ -104,13 +110,14 @@ CREATE TABLE mart.fct_returns (
 INSERT INTO mart.fct_returns (
     return_id, order_item_id, order_id, seller_id, product_id, customer_id, requested_ts, requested_date,
     return_reason, return_status, is_rejected, is_completed, is_seller_fault, refund_amount, received_ts,
-    delivered_ts, days_to_return
+    delivered_ts, days_to_return, approved_ts, rejected_ts, refunded_ts, lifecycle_version
 )
 SELECT r.return_id, r.order_item_id, i.order_id, i.seller_id, i.product_id, i.customer_id,
        r.requested_ts, (r.requested_ts AT TIME ZONE 'UTC')::date, r.return_reason, r.return_status,
        r.return_status = 'rejected', r.return_status = ANY (p.completed_return_statuses),
        r.return_reason = ANY (p.seller_fault_return_reasons), r.refund_amount, r.received_ts,
-       i.delivered_ts, EXTRACT(EPOCH FROM r.requested_ts - i.delivered_ts) / 86400
+       i.delivered_ts, EXTRACT(EPOCH FROM r.requested_ts - i.delivered_ts) / 86400,
+       r.approved_ts, r.rejected_ts, r.refunded_ts, r.lifecycle_version
 FROM core.returns r
 JOIN mart.fct_order_items i ON i.order_item_id = r.order_item_id
 CROSS JOIN mart.kpi_params p;

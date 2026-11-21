@@ -54,7 +54,7 @@ maturity rules. `promised_delivery_date` may fall after the snapshot (it is a pr
 | Payments | 2% of non-COD first attempts fail. Half retry successfully (a second payment row) and the rest cancel the order (`payment_failed`). Bank transfers settle after a lognormal delay (median 4 h). COD is paid on delivery |
 | Shipments | One per (order, seller). Handling time is lognormal with median `16 + 50·(1 − q)²` hours. Transit is gamma plus a carrier-specific exponential delay. 0.3% are lost (declared after 14 days). Promised date = order date + method days |
 | Cancellations | Whole-order and always before anything ships. Reason rates match config: `out_of_stock` hazard ∝ (1 − q)², `delivery_too_slow` when nothing has shipped after 1.5 days, plus customer-initiated and payment-failure cancellations |
-| Returns | p = 8% × category multiplier × seller factor. Low-quality sellers shift reasons toward seller-fault reasons. Requested within the 30-day return window. Terminal status drawn from config, shown at the stage reached by the snapshot. 10% partial refunds |
+| Returns | p = 8% × category multiplier × seller factor. Low-quality sellers shift reasons toward seller-fault reasons. Requested within the 30-day return window. Terminal status drawn from config, shown at the stage reached by the snapshot. 10% partial refunds. **Lifecycle (generator 0.2.0, schema 2.1.0)**: authorization-first, with decision (approve/reject) + U(0.5, 3) d, receipt + U(2, 10) d, refund + U(0.5, 3) d (`assumptions.returns.lifecycle`). Only the stages reached by the snapshot get a timestamp. See [RETURN_LIFECYCLE.md](RETURN_LIFECYCLE.md) |
 | Reviews | Verified: 22% of delivered lines (more likely after a late delivery or return), up to 60 days after delivery. Ratings come from an ordinal model: latent N(shift, 1) cut at the baseline distribution's quantiles. The shift is lowered by late delivery, returns and low seller quality, then centered so the overall mix follows the baseline. Unverified: 5 per 1,000 lines, `order_item_id` NULL. 60% have text |
 
 ### Minor assumptions kept in code (named constants)
@@ -73,10 +73,13 @@ maturity rules. `promised_delivery_date` may fall after the snapshot (it is a pr
 
 - `payments.attempted_ts` (NOT NULL): failed attempts have no `paid_ts`, so the attempt time is needed.
 - `sellers.seller_name`: display name.
+- `returns.approved_ts`, `rejected_ts`, `refunded_ts`, `lifecycle_version` (schema 2.1.0, Phase 5B). The
+  lifecycle delays equal the constants used before 0.2.0 and are drawn in the same order, so for a given
+  seed every other column of every table is identical to a 0.1.0 run (verified for `dev_s42` and `full_s42`).
 - Status vocabularies produced: payments `succeeded | failed | refunded | pending | cancelled`;
   shipments `label_created | in_transit | delivered | lost`. Order and return statuses come from the KPI catalog.
 
-## Data quality checks (191)
+## Data quality checks (203; 191 before the Phase 5B lifecycle checks)
 
 Run automatically by the CLI. `mgip.generation.quality` contains them, and the unit tests corrupt data to prove the checks catch it.
 

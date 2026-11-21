@@ -1,10 +1,10 @@
 # Customer Analytics Report (Phase 5A)
 
-> **SYNTHETIC DATA: patterns reflect generator assumptions, not a real business.** Run `dev_s42_a`, data-end snapshot 2026-01-01 00:00:00+00:00. Customer lifetimes and
+> **SYNTHETIC DATA: patterns reflect generator assumptions, not a real business.** Run `dev_s42_c`, data-end snapshot 2026-01-01 00:00:00+00:00. Customer lifetimes and
 > purchase rates are generated from documented assumptions (config/data_generation.yaml), so the retention
 > and churn patterns below describe the synthetic dataset. They are not evidence about real customers.
 
-Generated 2026-11-21T12:26:31+00:00 by `mgip analyze customers`. All values are computed from the mart.
+Generated 2026-11-21T17:27:00+00:00 by `mgip analyze customers`. All values are computed from the mart.
 
 ## Definitions (config/customer_analytics.yaml)
 
@@ -39,7 +39,7 @@ Generated 2026-11-21T12:26:31+00:00 by `mgip analyze customers`. All values are 
 | at_risk | 175 | 245,510.11 | 10.7% | 24,510.77 | 81.6% | 265.87 |
 | lost | 1,674 | 773,458.65 | 33.8% | 76,719.55 | 46.5% | 262.33 |
 
-Value concentration: the top 10% of customers by NMV hold 44.7%; the top 20% hold 64.9%. 22 buyers have NMV <= 0 (fully refunded) and score m = 1 by rule.
+Value concentration: the top 10% of customers by NMV hold 44.7%; the top 20% hold 64.9%. 22 buyers have NMV <= 0 (fully refunded). Their M score still reflects merchandise before refunds, because refunds are undated and M must stay point-in-time. Only a merchandise value <= 0 forces m = 1.
 
 ![value deciles](value_deciles.png)
 
@@ -47,7 +47,7 @@ Value concentration: the top 10% of customers by NMV hold 44.7%; the top 20% hol
 
 - Approved KPIs: 90-day repeat purchase rate 32.4%; month-1 cohort retention 14.3%; 12-month customer NMV 678.81.
 - Gap between consecutive occasions (observed) p25 / p50 / p75 / p90: [15.9, 42.9, 94.5, 186.1] days.
-- Kaplan-Meier median time to next purchase: 86.41415948770833 days. P(no repurchase within 180 d) = 36.2%, within 365 d = 27.8%.
+- Kaplan-Meier median time to next purchase: 86.4 days. P(no repurchase within 180 d) = 36.2%, within 365 d = 27.8%.
 
 | Occasion rank | Eligible occasions | Repeat within 90 d |
 |---:|---:|---:|

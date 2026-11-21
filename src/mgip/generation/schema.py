@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 import pyarrow as pa
 
-SCHEMA_VERSION = "2.0.0"
+SCHEMA_VERSION = "2.1.0"  # 2.1.0: return lifecycle columns (Phase 5B)
 
 MONEY = pa.decimal128(12, 2)
 RATE = pa.decimal128(5, 4)
@@ -172,6 +172,11 @@ TABLES: dict[str, TableSchema] = {
             C("return_status", pa.string()),
             C("refund_amount", MONEY, nullable=True),
             C("received_ts", TS, nullable=True),
+            # Schema 2.1.0 (Phase 5B): return lifecycle. Appended, matching ALTER TABLE ADD COLUMN.
+            C("approved_ts", TS, nullable=True),
+            C("rejected_ts", TS, nullable=True),
+            C("refunded_ts", TS, nullable=True),
+            C("lifecycle_version", pa.int16()),  # 1 = legacy (undated decisions), 2 = full
         ),
         _t(
             "reviews",
@@ -190,6 +195,56 @@ TABLES: dict[str, TableSchema] = {
 }
 
 TABLE_ORDER: tuple[str, ...] = tuple(TABLES)
+
+# ---------------------------------------------------------------------------------------------
+# Older schema versions that can still be validated and loaded. A 2.0.0 run has no lifecycle
+# columns: it is verified against its own contract, then upgraded with NULL timestamps (unknown,
+# never guessed) and lifecycle_version = 1.
+LIFECYCLE_COLUMNS: tuple[str, ...] = (
+    "approved_ts",
+    "rejected_ts",
+    "refunded_ts",
+    "lifecycle_version",
+)
+LEGACY_LIFECYCLE_VERSION = 1
+CURRENT_LIFECYCLE_VERSION = 2
+SCHEMA_V2_0 = "2.0.0"
+
+
+def _without(table: TableSchema, names: tuple[str, ...]) -> TableSchema:
+    return TableSchema(
+        table.name, table.primary_key, tuple(c for c in table.columns if c.name not in names)
+    )
+
+
+CONTRACTS: dict[str, dict[str, TableSchema]] = {
+    SCHEMA_VERSION: TABLES,
+    SCHEMA_V2_0: {**TABLES, "returns": _without(TABLES["returns"], LIFECYCLE_COLUMNS)},
+}
+SUPPORTED_SCHEMA_VERSIONS: tuple[str, ...] = tuple(CONTRACTS)
+
+
+def contract_for(schema_version: str) -> dict[str, TableSchema]:
+    if schema_version not in CONTRACTS:
+        raise KeyError(schema_version)
+    return CONTRACTS[schema_version]
+
+
+def upgrade_table(name: str, table: pa.Table, schema_version: str) -> pa.Table:
+    """Bring a verified older-version table to the current contract (additive only)."""
+    if schema_version == SCHEMA_VERSION or name != "returns":
+        return table
+    n = table.num_rows
+    for col in TABLES["returns"].columns:
+        if col.name in table.column_names:
+            continue
+        if col.name == "lifecycle_version":
+            arr = pa.array([LEGACY_LIFECYCLE_VERSION] * n, type=col.type)
+        else:
+            arr = pa.nulls(n, type=col.type)
+        table = table.append_column(pa.field(col.name, col.type, nullable=col.nullable), arr)
+    return table.cast(TABLES["returns"].arrow_schema())
+
 
 # Generator status vocabularies (order and return statuses come from the KPI catalog)
 PAYMENT_STATUSES = ("succeeded", "failed", "refunded", "pending", "cancelled")

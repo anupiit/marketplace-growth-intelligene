@@ -80,12 +80,14 @@ rates and durations are unconstrained NUMERIC, so stored values compare exactly 
   pending bank transfer) carries no handling obligation. A line is late if it shipped after the
   deadline, or hadn't shipped by the deadline while the order was still open. Orders cancelled before
   the deadline are never late. Each seller in a multi-seller order is judged on its own shipment.
-- **(c) Seller-fault returns, point-in-time**: core records `requested_ts` and `received_ts` but no
-  approval, rejection or refund timestamps. At a historical snapshot S, a seller-fault request made
-  before S counts whatever its final status, because a rejection can't be dated and so can't be known
-  at S. The final status (rejected or not) is used only at the data-end snapshot, where it's observed.
-  Lifecycle observability at S: *requested* when requested_ts < S; *received/refunded* proves
-  non-rejection when received_ts < S; *approved*, *rejected* and the refund moment are unobservable.
+- **(c) Seller-fault returns, point-in-time** (revised in Phase 5B, see
+  [RETURN_LIFECYCLE.md](RETURN_LIFECYCLE.md)): a seller-fault request counts at snapshot S if it was
+  requested before S and **not rejected before S**. Since core-2.1.0 a rejection is dated
+  (`rejected_ts`, `lifecycle_version = 2`), so a request rejected after S still counts at S and drops
+  out from the first snapshot after its rejection. Receipt, approval and refund times don't affect (c).
+  Legacy rows (`lifecycle_version = 1`, rejection undated) keep the Phase 4 rule: a request counts
+  whatever its final status at historical snapshots, and the final status is used only at the data-end
+  snapshot, where it is observed.
 - **(d) Negative verified review**: counts at S when review_ts < S.
 - **Commission**: one static rate per category for the whole dataset (config and core have no rate history),
   so the line snapshot equals the category rate. A slowly changing dimension isn't needed.
@@ -138,8 +140,8 @@ Before the FK change, the FULL transform took 198 s.
 - The full rebuild only works on a full reload. There are no incremental mart updates.
 - 717 of 1,200 sellers are `insufficient_data` at the final snapshot (90-day window, ≥ 20 lines), as
   predicted in Phase 2. The policy is unchanged and needs a decision before Phase 5.
-- Return rejections, approvals and refunds are undated in core. Historical snapshots therefore count a
-  later-rejected request. Exact as-of rejection handling needs lifecycle timestamps in the generator and
-  core (a Phase 2/3 change that requires approval).
+- Return lifecycle timestamps exist only for schema-2.1.0 data (Phase 5B). Legacy rows
+  (`lifecycle_version = 1`) still count a later-rejected request at historical snapshots, because their
+  rejection time was never recorded and is not guessed.
 - Holiday flags use simple rules (no observed-day shifting). The time zone is UTC only.
 - The transform drops and recreates only the objects its own files define. Renamed objects need a manual drop.

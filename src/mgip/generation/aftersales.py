@@ -14,11 +14,14 @@ from mgip.generation.customers import CustomerState
 from mgip.generation.fulfillment import FulfillmentResult
 from mgip.generation.money import cents_to_float, pct_of_cents
 from mgip.generation.orders import OrderState
+from mgip.generation.schema import CURRENT_LIFECYCLE_VERSION
 from mgip.generation.timeline import categorical, truncated_exponential, weighted_prefix_sample
 from mgip.generation.vocab import LATE_TEXT, NEGATIVE_TEXT, NEUTRAL_TEXT, POSITIVE_TEXT, RETURN_TEXT
 
 STAGES = ("requested", "approved", "received", "refunded")
+APPROVED_STAGE = STAGES.index("approved")  # also the decision stage of a rejection
 RECEIVED_STAGE = STAGES.index("received")
+REFUNDED_STAGE = STAGES.index("refunded")
 POSITIVE_MIN_RATING = 4  # review text sentiment: >= 4 positive, == 3 neutral, else negative
 NEUTRAL_RATING = 3
 FILLER_SENTENCE_SHARE = 0.3  # texts that append a generic filler sentence
@@ -74,10 +77,13 @@ def build_returns(
 
     # Terminal outcome per config, then the stage actually reached by the snapshot
     terminal = np.asarray(list(cfg.statuses), dtype=object)[categorical(rng, cfg.statuses, k)]
+    # Authorization-first lifecycle: request -> decision (approve | reject) -> receipt -> refund.
+    # Delays come from config (same draws, in the same order, as the pre-0.2.0 constants).
+    lc = cfg.effective_lifecycle
     t_req = requested[lines]
-    t_appr = t_req + rng.uniform(0.5, 3.0, k)
-    t_recv = t_appr + rng.uniform(2.0, 10.0, k)
-    t_ref = t_recv + rng.uniform(0.5, 3.0, k)
+    t_appr = t_req + lc.request_to_decision.sample(rng, k)  # approval OR rejection time
+    t_recv = t_appr + lc.approval_to_receipt.sample(rng, k)
+    t_ref = t_recv + lc.receipt_to_refund.sample(rng, k)
     reached = np.where(
         t_ref <= snap, 3, np.where(t_recv <= snap, 2, np.where(t_appr <= snap, 1, 0))
     )
@@ -95,6 +101,12 @@ def build_returns(
     status = np.asarray(STAGES, dtype=object)[stage]
     status = np.where((terminal == "rejected") & (stage == 1), "rejected", status)
     received = np.where(stage >= RECEIVED_STAGE, t_recv, np.nan)
+    # Snapshot censoring: an event is emitted only if its stage was reached by the snapshot
+    # (stage is already capped by `reached`), so no emitted timestamp lies after the snapshot.
+    is_rejected = status == "rejected"
+    approved = np.where((stage >= APPROVED_STAGE) & ~is_rejected, t_appr, np.nan)
+    rejected = np.where(is_rejected, t_appr, np.nan)
+    refunded = np.where(stage >= REFUNDED_STAGE, t_ref, np.nan)
 
     line_total = orders.line_total[lines]
     partial = rng.random(k) < cfg.partial_refund_share
@@ -111,6 +123,10 @@ def build_returns(
             "return_status": status[order],
             "refund_amount": refund[order],
             "received_ts": ctx.timeline.to_timestamps(received[order]),
+            "approved_ts": ctx.timeline.to_timestamps(approved[order]),
+            "rejected_ts": ctx.timeline.to_timestamps(rejected[order]),
+            "refunded_ts": ctx.timeline.to_timestamps(refunded[order]),
+            "lifecycle_version": np.full(k, CURRENT_LIFECYCLE_VERSION, dtype=np.int16),
         }
     )
     line_reason = np.full(n_lines, None, dtype=object)

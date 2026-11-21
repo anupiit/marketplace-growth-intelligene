@@ -11,8 +11,9 @@ import hashlib
 import json
 from datetime import date
 from pathlib import Path
-from typing import Self
+from typing import Literal, Self
 
+import numpy as np
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
@@ -251,6 +252,41 @@ class Shipments(_Strict):
         return self
 
 
+class Delay(_Strict):
+    """A lifecycle delay in days. Only ``uniform`` is implemented (the historic form)."""
+
+    distribution: Literal["uniform"] = "uniform"
+    low_days: float = Field(ge=0)
+    high_days: float = Field(gt=0)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> Self:
+        if self.high_days < self.low_days:
+            raise ValueError("delay high_days must be >= low_days")
+        return self
+
+    def sample(self, rng: np.random.Generator, n: int) -> np.ndarray:
+        drawn: np.ndarray = rng.uniform(self.low_days, self.high_days, n)
+        return drawn
+
+
+class ReturnLifecycle(_Strict):
+    """Authorization-first process: request -> approve | reject -> (approved) receive -> refund."""
+
+    request_to_decision: Delay  # approval or rejection
+    approval_to_receipt: Delay
+    receipt_to_refund: Delay
+
+
+# The delays hard-coded before generator 0.2.0. Used when a config has no ``lifecycle`` block,
+# so configs written before Phase 5B still generate (and hash) exactly as they did.
+LEGACY_RETURN_LIFECYCLE = ReturnLifecycle(
+    request_to_decision=Delay(low_days=0.5, high_days=3.0),
+    approval_to_receipt=Delay(low_days=2.0, high_days=10.0),
+    receipt_to_refund=Delay(low_days=0.5, high_days=3.0),
+)
+
+
 class Returns(_Strict):
     return_rate_base: float = Field(ge=0, lt=1)
     reasons: Distribution
@@ -259,6 +295,11 @@ class Returns(_Strict):
     partial_refund_share: float = Field(ge=0, le=1)
     seller_quality_effect: float = Field(ge=0, le=1)
     seller_fault_quality_exponent: float = Field(ge=0)
+    lifecycle: ReturnLifecycle | None = None  # Phase 5B; None = LEGACY_RETURN_LIFECYCLE
+
+    @property
+    def effective_lifecycle(self) -> ReturnLifecycle:
+        return self.lifecycle or LEGACY_RETURN_LIFECYCLE
 
     @field_validator("reasons", "statuses")
     @classmethod
@@ -346,8 +387,15 @@ class GeneratorConfig(_Strict):
             ) from exc
 
     def fingerprint(self) -> str:
-        """Stable SHA-256 of the validated configuration (independent of YAML formatting)."""
-        canonical = json.dumps(self.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+        """Stable SHA-256 of the validated configuration (independent of YAML formatting).
+
+        Optional blocks added after schema 2.0.0 are left out while unset, so the config_hash
+        stored in a pre-Phase-5B manifest still verifies.
+        """
+        dump = self.model_dump(mode="json")
+        if dump["assumptions"]["returns"].get("lifecycle") is None:
+            dump["assumptions"]["returns"].pop("lifecycle", None)
+        canonical = json.dumps(dump, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
