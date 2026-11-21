@@ -1,0 +1,391 @@
+# Single source of truth for KPI semantics. Consumed by:
+#   sql/kpis/*.sql (implementation), the generator (attribution rules), the agent's semantic
+#   layer, Power BI measure docs, and tests (validated by mgip.analytics.kpi_catalog).
+# Definitions only. No values, targets or baselines are stored here.
+#
+# Conventions
+#   - Money columns are NUMERIC(12,2) in USD. Timestamps are TIMESTAMPTZ and periods are UTC calendar days.
+#   - "Placed order" = any row in core.orders (every status).
+#   - "Non-cancelled order" = order_status <> 'cancelled'.
+#   - aggregation: sum | count | ratio | mean. ratio and mean require a denominator; sum and count must not have one.
+#   - A ratio/mean whose denominator is 0 returns NULL (never 0) so dashboards show "no data".
+
+version: 2
+
+shared_definitions:
+  period_timezone: UTC
+  order_statuses: [pending_payment, processing, shipped, delivered, cancelled]
+  return_statuses: [requested, approved, rejected, received, refunded]
+  completed_return_statuses: [refunded]
+  # Cancellations and returns the seller is responsible for (used by seller_defect_rate and seller risk)
+  seller_fault_cancellation_reasons: [out_of_stock]
+  seller_fault_return_reasons: [damaged, not_as_described, wrong_item]
+  # The seller must hand the shipment to the carrier within this many days of order_ts
+  seller_handling_sla_days: 2
+  # Customers may request a return up to this many days after delivery
+  return_window_days: 30
+  # Verified reviews with rating <= this value count as negative
+  negative_review_max_rating: 2
+  # Below this volume a seller-level rate is NULL ("insufficient data")
+  min_seller_lines_for_rate: 20
+
+# --------------------------------------------------------------------------------------------
+# Conversion attribution: how website sessions are linked to orders.
+# The generator (Phase 2), sql/marts (Phase 4) and mgip.analytics.attribution (reference
+# implementation, unit tested) all follow these rules.
+# --------------------------------------------------------------------------------------------
+conversion_attribution:
+  model: checkout_session
+  description: >-
+    Each order records the session in which checkout happened (orders.session_id). That link
+    counts only if the order falls within the session's attribution window and, when the
+    session is identified, belongs to the same customer. No multi-touch or cross-session
+    credit is given.
+  attribution_window_minutes: 30
+  exclude_bot_sessions: true
+  require_customer_match: true
+  rules:
+    eligible_session: >-
+      A session with a valid start timestamp (session_end_ts NULL or >= session_start_ts)
+      and is_bot_traffic = false. Bounced sessions are eligible.
+    attributed_order: >-
+      An order with a non-NULL session_id that points to an eligible session, where
+      session_start_ts <= order_ts <= COALESCE(session_end_ts, session_start_ts) + attribution_window,
+      and (session.customer_id IS NULL OR session.customer_id = order.customer_id).
+      Order status is ignored, because conversion is measured when the order is placed.
+    converted_session: An eligible session with at least one attributed order.
+    multiple_orders_per_session: >-
+      The session counts once as converted. The orders still count individually for order
+      KPIs, and orders_per_converted_session is reported separately.
+    anonymous_sessions: >-
+      Sessions with customer_id NULL are eligible and count in the denominator. They can convert
+      (guest checkout or login at checkout). The customer-match rule is skipped for them, and
+      mart.fct_sessions exposes resolved_customer_id taken from the attributed order.
+    unattributed_orders: >-
+      Orders with no session_id, or whose link fails a rule, still count in every order KPI.
+      They are excluded from the conversion numerator and reported as an attribution coverage metric.
+    period_assignment: >-
+      Sessions are bucketed by session_start_ts. A session that starts on day D and converts
+      after midnight counts as a conversion on day D.
+    denominator: All eligible sessions whose session_start_ts falls in the period.
+
+kpis:
+  # ------------------------------------------------------------------ value
+  - id: gmv
+    name: Gross Merchandise Value (GMV)
+    business_meaning: Total value of merchandise customers ordered at list price before any discount, cancellation or return. Measures demand.
+    formula: SUM(order_items.quantity * order_items.unit_price)
+    aggregation: sum
+    numerator: quantity * unit_price for every order line of every placed order (all statuses)
+    denominator: null
+    unit: currency
+    direction: higher_is_better
+    grain: order_item
+    period_date: orders.order_ts
+    sources: [mart.fct_order_items, mart.fct_orders]
+    null_handling: quantity and unit_price are NOT NULL by constraint. An empty period returns 0.
+    edge_cases:
+      - Includes cancelled orders and returned items by design (GMV is a demand metric).
+      - Excludes shipping fees and taxes.
+      - unit_price is the price snapshot at order time, not the current list price.
+
+  - id: nmv
+    name: Net Merchandise Value (NMV)
+    business_meaning: Merchandise value customers ultimately kept and paid for, after discounts, cancellations and refunds. The seller-side sales figure.
+    formula: SUM(line_total WHERE order non-cancelled) - SUM(refund_amount WHERE return_status IN completed_return_statuses)
+    aggregation: sum
+    numerator: line_total (after item discounts) of non-cancelled orders, minus completed refunds on those lines
+    denominator: null
+    unit: currency
+    direction: higher_is_better
+    grain: order_item
+    period_date: orders.order_ts
+    sources: [mart.fct_order_items, mart.fct_returns, mart.fct_orders]
+    null_handling: COALESCE(refund_amount, 0) per line. Lines without a return subtract 0.
+    edge_cases:
+      - Refunds are assigned to the period of the original order, not the refund date, so recent periods can still drop for up to return_window_days.
+      - Partial refunds are allowed. refund_amount <= line_total is enforced by a CHECK constraint and validation.
+      - Order-level promotions are allocated to lines, so orders.discount_amount = SUM(order_items.discount_amount) (quality assertion).
+      - Excludes shipping fees and taxes.
+
+  - id: net_revenue
+    name: Platform Net Revenue
+    business_meaning: Revenue the marketplace itself earns, which is commission on NMV. Measures platform monetization, not seller sales.
+    formula: SUM((line_total - completed_refund) * categories.commission_rate) for non-cancelled orders
+    aggregation: sum
+    numerator: per-line NMV multiplied by the category commission rate at order time
+    denominator: null
+    unit: currency
+    direction: higher_is_better
+    grain: order_item
+    period_date: orders.order_ts
+    sources: [mart.fct_order_items, mart.fct_returns, mart.dim_product]
+    null_handling: commission_rate is NOT NULL. A missing refund counts as 0.
+    edge_cases:
+      - Commission is reversed in proportion to the refunded amount.
+      - The commission rate is snapshotted onto fct_order_items, so later rate changes don't restate history.
+      - Shipping fees are pass-through and excluded.
+
+  - id: take_rate
+    name: Take Rate
+    business_meaning: Share of net merchandise value the platform keeps as revenue.
+    formula: net_revenue / nmv
+    aggregation: ratio
+    numerator: net_revenue
+    denominator: nmv
+    unit: ratio
+    direction: higher_is_better
+    grain: order_item
+    period_date: orders.order_ts
+    sources: [mart.fct_order_items, mart.fct_returns, mart.dim_product]
+    null_handling: NULL when nmv = 0.
+    edge_cases:
+      - Mix-driven. Shifts between categories change the ratio even when no commission rate changes.
+
+  - id: order_count
+    name: Orders Placed
+    business_meaning: Number of checkouts completed by customers.
+    formula: COUNT(DISTINCT orders.order_id)
+    aggregation: count
+    numerator: distinct placed orders (all statuses)
+    denominator: null
+    unit: count
+    direction: higher_is_better
+    grain: order
+    period_date: orders.order_ts
+    sources: [mart.fct_orders]
+    null_handling: order_id is the primary key. An empty period returns 0.
+    edge_cases:
+      - Includes cancelled orders. Use (order_count - cancelled orders) for fulfilled demand.
+      - A multi-seller order counts once.
+
+  - id: aov
+    name: Average Order Value (AOV)
+    business_meaning: Average merchandise value per non-cancelled order, after discounts and before refunds. Measures basket size.
+    formula: SUM(line_total of non-cancelled orders) / COUNT(DISTINCT non-cancelled order_id)
+    aggregation: mean
+    numerator: SUM(order_items.line_total) over non-cancelled orders
+    denominator: COUNT(DISTINCT order_id) over non-cancelled orders
+    unit: currency
+    direction: higher_is_better
+    grain: order
+    period_date: orders.order_ts
+    sources: [mart.fct_orders, mart.fct_order_items]
+    null_handling: NULL when there are no non-cancelled orders.
+    edge_cases:
+      - Before refunds on purpose, so the return rate doesn't distort AOV. Pair it with return_rate.
+      - Excludes shipping and tax.
+      - Skewed by large orders. Report the median order value next to it.
+
+  # ------------------------------------------------------------------ funnel
+  - id: session_conversion_rate
+    name: Session Conversion Rate
+    business_meaning: Share of eligible website sessions that lead to an order. Measures funnel efficiency.
+    formula: COUNT(converted eligible sessions) / COUNT(eligible sessions)
+    aggregation: ratio
+    numerator: eligible sessions with at least one attributed order (see conversion_attribution.rules)
+    denominator: eligible sessions (bots excluded; anonymous and bounced sessions included)
+    unit: ratio
+    direction: higher_is_better
+    grain: session
+    period_date: sessions.session_start_ts
+    sources: [mart.fct_sessions]
+    null_handling: NULL when there are no eligible sessions. A NULL session_end_ts falls back to session_start_ts for the window.
+    edge_cases:
+      - A session with several orders counts once in the numerator.
+      - Cancelled orders still convert (measured at placement).
+      - Orders without a valid session link are excluded from the numerator and reported as attribution coverage.
+
+  - id: cart_abandonment_rate
+    name: Cart Abandonment Rate
+    business_meaning: Share of eligible sessions with an add-to-cart that end without an order.
+    formula: COUNT(eligible cart sessions not converted) / COUNT(eligible cart sessions)
+    aggregation: ratio
+    numerator: eligible sessions with added_to_cart = true and no attributed order
+    denominator: eligible sessions with added_to_cart = true
+    unit: ratio
+    direction: lower_is_better
+    grain: session
+    period_date: sessions.session_start_ts
+    sources: [mart.fct_sessions]
+    null_handling: NULL when there are no eligible cart sessions. added_to_cart is NOT NULL.
+    edge_cases:
+      - Uses the same eligibility and attribution rules as session_conversion_rate.
+      - A converted session that never set added_to_cart (data inconsistency) fails a quality assertion instead of being silently counted.
+
+  # ------------------------------------------------------------------ customers
+  - id: repeat_purchase_rate_90d
+    name: 90-Day Repeat Purchase Rate
+    business_meaning: Share of new customers who place a second order within 90 days of their first. Measures early loyalty.
+    formula: COUNT(customers with 2nd non-cancelled order within 90 days of 1st) / COUNT(eligible customers)
+    aggregation: ratio
+    numerator: eligible customers whose second non-cancelled order_ts <= first order_ts + 90 days
+    denominator: customers whose first non-cancelled order is at least 90 days before the data end date
+    unit: ratio
+    direction: higher_is_better
+    grain: customer
+    period_date: dim_customer.first_order_ts
+    sources: [mart.fct_orders, mart.dim_customer]
+    null_handling: Customers with no non-cancelled order are excluded. NULL when there are no eligible customers.
+    edge_cases:
+      - Right-censoring is handled by the 90-day observation requirement, so recent customers aren't counted as non-repeaters.
+      - Cancelled orders never count as first or second orders.
+      - Two orders placed in the same session both count (the second order is a repeat).
+
+  - id: cohort_retention_rate
+    name: Cohort Retention Rate (Month N)
+    business_meaning: Share of a monthly acquisition cohort that orders again in the Nth calendar month after acquisition.
+    formula: active_customers(cohort_month, N) / cohort_size(cohort_month)
+    aggregation: ratio
+    numerator: cohort customers with at least one non-cancelled order in calendar month cohort_month + N
+    denominator: customers whose first non-cancelled order is in cohort_month (fixed cohort size, not survivors)
+    unit: ratio
+    direction: higher_is_better
+    grain: cohort_month x months_since_first_order
+    period_date: dim_customer.first_order_ts
+    sources: [mart.agg_customer_cohorts]
+    null_handling: Cells where month cohort_month + N isn't fully observed are NULL, not 0.
+    edge_cases:
+      - Month 0 is 1.0 by definition and is excluded from averages.
+      - Customers are not required to be active in every intermediate month.
+      - The cohort is defined by first order month, not signup month (signup cohorts are a separate view).
+
+  - id: customer_nmv_12m
+    name: Historical 12-Month Customer Value
+    business_meaning: Average NMV per customer in the 12 months after their first order. A historical (not predictive) CLV proxy.
+    formula: SUM(customer NMV with order_ts < first_order_ts + 12 months) / COUNT(eligible customers)
+    aggregation: mean
+    numerator: NMV from eligible customers' orders placed within 12 months of their first order
+    denominator: customers whose first non-cancelled order is at least 12 months before the data end date
+    unit: currency
+    direction: higher_is_better
+    grain: customer
+    period_date: dim_customer.first_order_ts
+    sources: [mart.fct_orders, mart.fct_order_items, mart.fct_returns, mart.dim_customer]
+    null_handling: Eligible customers with no further purchases contribute their first-order NMV. NULL when there are no eligible customers.
+    edge_cases:
+      - Seller-side value (NMV), not platform revenue. Multiply by take_rate for a platform view.
+      - Refunds that arrive after the 12-month window but belong to in-window orders are included (order-date assignment).
+      - Only cohorts that started at least 12 months before the data end date qualify.
+
+  # ------------------------------------------------------------------ profitability
+  - id: gross_margin_rate
+    name: Seller Gross Margin Rate
+    business_meaning: Merchandise margin on items that were kept. Shows pricing and discount health.
+    formula: SUM(line_total - quantity * unit_cost_snapshot) / SUM(line_total) over kept lines
+    aggregation: ratio
+    numerator: SUM(line_total - quantity * unit_cost_snapshot) over kept lines
+    denominator: SUM(line_total) over kept lines (non-cancelled orders, no completed return)
+    unit: ratio
+    direction: higher_is_better
+    grain: order_item
+    period_date: orders.order_ts
+    sources: [mart.fct_order_items, mart.fct_returns]
+    null_handling: unit_cost_snapshot is NOT NULL. NULL when the denominator is 0.
+    edge_cases:
+      - Lines with a completed return are excluded entirely, because restocking economics aren't modelled.
+      - Negative margins (deep discounts) are allowed and kept.
+      - A margin rate on a 100%-discounted line is undefined. Its line_total of 0 adds nothing to the denominator.
+
+  # ------------------------------------------------------------------ operations
+  - id: cancellation_rate
+    name: Order Cancellation Rate
+    business_meaning: Share of placed orders that are cancelled before fulfilment.
+    formula: COUNT(orders with order_status = 'cancelled') / COUNT(placed orders)
+    aggregation: ratio
+    numerator: placed orders with order_status = 'cancelled'
+    denominator: all placed orders
+    unit: ratio
+    direction: lower_is_better
+    grain: order
+    period_date: orders.order_ts
+    sources: [mart.fct_orders]
+    null_handling: NULL when there are no orders. cancellation_reason is required when cancelled (CHECK constraint).
+    edge_cases:
+      - Only whole-order cancellation is modelled. Partial cancellations show up as returns.
+      - Payment failures are cancellations with reason payment_failed. Break them out by reason.
+      - The seller-attributable subset (seller_fault_cancellation_reasons) feeds seller_defect_rate.
+
+  - id: return_rate
+    name: Item Return Rate
+    business_meaning: Share of delivered order lines with a return request. Shows product and listing quality.
+    formula: COUNT(delivered lines with a non-rejected return request) / COUNT(delivered lines)
+    aggregation: ratio
+    numerator: delivered order lines with at least one return whose status <> 'rejected'
+    denominator: order lines whose shipment was delivered at least return_window_days before the data end date
+    unit: ratio
+    direction: lower_is_better
+    grain: order_item
+    period_date: orders.order_ts
+    sources: [mart.fct_order_items, mart.fct_returns, mart.fct_shipments]
+    null_handling: NULL when the denominator is 0.
+    edge_cases:
+      - The maturity filter stops recent periods from looking artificially good.
+      - A line counts once even with several return records.
+      - Rejected return requests are excluded from the numerator but tracked in their own view.
+
+  - id: on_time_delivery_rate
+    name: On-Time Delivery Rate (Delivery SLA)
+    business_meaning: Share of due shipments delivered on or before the promised date. The customer-facing delivery promise.
+    formula: COUNT(due shipments with delivered_ts::date <= promised_delivery_date) / COUNT(due shipments)
+    aggregation: ratio
+    numerator: due shipments delivered on or before promised_delivery_date (UTC date)
+    denominator: due shipments, meaning shipments that are delivered or whose promised_delivery_date has passed by the data end date
+    unit: ratio
+    direction: higher_is_better
+    grain: shipment
+    period_date: shipments.promised_delivery_date
+    sources: [mart.fct_shipments]
+    null_handling: delivered_ts NULL past the promised date counts as late (in the denominator, not the numerator). Shipments still within their promise window are excluded.
+    edge_cases:
+      - Lost or stuck shipments count as SLA failures rather than disappearing from the metric.
+      - Cancelled orders have no shipment and are excluded.
+      - A multi-seller order has one shipment per seller, each measured separately.
+      - This is the end-to-end promise. Seller handling (shipped_ts vs seller_handling_sla_days) is measured separately in seller_defect_rate.
+
+  - id: avg_delivery_days
+    name: Average Delivery Time
+    business_meaning: Mean elapsed days from order placement to delivery for delivered shipments.
+    formula: AVG(EXTRACT(EPOCH FROM delivered_ts - order_ts) / 86400)
+    aggregation: mean
+    numerator: SUM of (delivered_ts - order_ts) in fractional days over delivered shipments
+    denominator: COUNT of delivered shipments
+    unit: days
+    direction: lower_is_better
+    grain: shipment
+    period_date: shipments.delivered_ts
+    sources: [mart.fct_shipments, mart.fct_orders]
+    null_handling: Undelivered shipments (delivered_ts NULL) are excluded. NULL when none were delivered.
+    edge_cases:
+      - Measured from order_ts (customer view), not shipped_ts.
+      - Sensitive to outliers. Report median and p90 next to it.
+      - Bucketed by delivery date, so it reflects delivery performance in that period.
+
+  - id: seller_defect_rate
+    name: Seller Defect Rate
+    business_meaning: Share of a seller's order lines with at least one seller-attributable failure. The core seller quality metric.
+    formula: COUNT(defective lines) / COUNT(lines) per seller over a trailing 90-day window
+    aggregation: ratio
+    numerator: >-
+      seller lines in the window with at least one of: (a) order cancelled with a reason in seller_fault_cancellation_reasons
+      (charged only when evidence identifies the seller: single-seller orders);
+      (b) shipment shipped_ts later than seller_handling_sla_days after the order became shippable (order_ts for
+      cash on delivery, payment capture otherwise), or not shipped by then while the order was open;
+      (c) a non-rejected return with a reason in seller_fault_return_reasons;
+      (d) a verified review with rating <= negative_review_max_rating
+    denominator: the seller's order lines placed in the window (all order statuses)
+    unit: ratio
+    direction: lower_is_better
+    grain: seller x trailing 90-day window ending at the snapshot date
+    period_date: orders.order_ts
+    sources: [mart.fct_order_items, mart.fct_orders, mart.fct_shipments, mart.fct_returns, mart.fct_reviews]
+    null_handling: NULL when the seller has fewer than min_seller_lines_for_rate lines in the window.
+    edge_cases:
+      - A line with several defects counts once.
+      - Customer-caused cancellations (e.g. customer_changed_mind, payment_failed) are not seller defects.
+      - Unverified reviews are excluded because they can't be tied to a fulfilled order.
+      - Late delivery caused by the carrier after on-time handover is not a seller defect.
+      - Out-of-stock cancellations on multi-seller orders are unattributed (platform-level), not charged to any seller.
+      - The handling clock starts at payment capture for prepaid methods; orders never paid carry no handling obligation.
+      - Historical (point-in-time) windows count only events observed before the snapshot; return rejections are undated, so a seller-fault request counts until the data-end snapshot.
+      - Lines from the last return_window_days are immature for (c) and (d). Rule-based risk uses the window that ends return_window_days before the snapshot.

@@ -1,0 +1,49 @@
+# Customer analytics (Phase 5A). Approved definitions; every value is configurable.
+# Calibration evidence (pre-2025 data only, so later out-of-sample periods stay untouched):
+#   gap between purchase occasions p50 / p75 / p90 = 35 / 81 / 153 days;
+#   Kaplan-Meier P(no repurchase by 180 d) = 0.33, by 365 d = 0.25.
+#   Order counts per buyer p50 / p75 / p90 = 2 / 4 / 8.
+# All day counts are WHOLE days: floor((as_of - event_ts) / 1 day).
+
+version: 1
+
+# Observed inactivity horizon H: a buyer with no purchase occasion for more than H days (and tenure
+# >= H) is observed_churned. This is reversible: the customer can reactivate.
+inactivity_horizon_days: 180
+
+# A buyer whose first occasion is less than this many days before the as-of date is "new"
+# (matches the approved 90-day repeat window).
+new_customer_window_days: 90
+
+# As-of grid: first day of every month from (window start + 1 month) through the data-end snapshot.
+asof_grid: monthly
+
+# Purchase occasions: orders that share a validated attributed checkout session are one occasion.
+# Unattributed orders are always their own occasion (no evidence to merge them).
+occasion_grouping: attributed_session
+
+rfm:
+  # Recency score: 5 if days <= 35, 4 if <= 90, 3 if <= 180, 2 if <= 365, else 1
+  recency_band_max_days: [35, 90, 180, 365]
+  # Frequency score: 1 + number of thresholds <= occasions -> 1:1, 2:2, 3:3-4, 4:5-7, 5:8+
+  frequency_score_min_occasions: [2, 3, 5, 8]
+  # Monetary score: quantile bins over the as-of buyer population with a positive value.
+  # m = 1 + floor(q * (rank_min - 1) / n_positive), rank_min = 1-based ascending rank where ties
+  # share the lowest rank, so equal values always get equal scores. Value <= 0 -> m = 1.
+  monetary_quantiles: 5
+
+# Ordered segmentation rules: the first match wins. Bounds are inclusive; omitted means unbounded.
+# Available fields: recency_days, tenure_days, r, f, m. The last rule must be a catch-all.
+segments:
+  - {segment: new,                tenure_days_max: 89}
+  - {segment: lost,               recency_days_min: 366}
+  - {segment: lost,               recency_days_min: 181, f_max: 2}
+  - {segment: at_risk,            recency_days_min: 181, f_min: 3}
+  - {segment: champions,          r_min: 4, f_min: 4, m_min: 4}
+  - {segment: loyal,              r_min: 3, f_min: 3}
+  - {segment: potential_loyalist, r_min: 4, f_max: 2}
+  - {segment: needs_attention}
+
+# Category preference uses the top-level category and merchandise value (refund-free and point-in-time safe).
+# Ties: highest merchandise, then lowest category id.
+category_level: top

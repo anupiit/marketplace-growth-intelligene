@@ -1,0 +1,41 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# data and generated outputs (reproducible from code + seed)
+data/raw/*
+data/processed/*
+data/exports/*
+reports/figures/*
+!**/.gitkeep
+
+# notebooks
+.ipynb_checkpoints/
+
+# power bi temp / backups
+powerbi/*.pbix.bak
+~$*
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# streamlit
+.streamlit/secrets.toml

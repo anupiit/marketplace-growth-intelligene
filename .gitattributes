@@ -1,0 +1,6 @@
+* text=auto
+# Shell scripts run inside the Linux PostgreSQL container and must keep LF endings
+*.sh text eol=lf
+*.sql text eol=lf
+*.pbix binary
+*.parquet binary

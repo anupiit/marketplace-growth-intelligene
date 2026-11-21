@@ -1,0 +1,104 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mgip"
+version = "0.1.0"
+description = "Marketplace Growth & Intelligence Platform: e-commerce analytics, Power BI, and a LangGraph AI analyst."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = [
+    # configuration
+    "pydantic>=2.7,<3",
+    "pydantic-settings>=2.3,<3",
+    "PyYAML>=6.0",
+    "python-dotenv>=1.0",
+    # data
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "pyarrow>=16.0",
+    "Faker>=25.0",
+    "pandera>=0.20",
+    # database
+    "SQLAlchemy>=2.0.30,<3",
+    "psycopg[binary]>=3.2,<4",
+    # analytics / ML / viz
+    "scikit-learn>=1.5",
+    "matplotlib>=3.9",
+    "seaborn>=0.13",
+    # AI analyst
+    "langchain>=1.0,<2",
+    "langchain-core>=1.0,<2",
+    "langgraph>=1.0,<2",
+    "sqlglot>=25.0",
+    "streamlit>=1.38",
+    # CLI
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+anthropic = ["langchain-anthropic>=1.0,<2"]
+openai = ["langchain-openai>=1.0,<2"]
+ollama = ["langchain-ollama>=1.0,<2"]
+dev = [
+    "pytest>=8.2",
+    "pytest-cov>=5.0",
+    "ruff>=0.6",
+    "mypy>=1.10",
+    "pandas-stubs>=2.2",
+    "types-PyYAML>=6.0",
+    "pre-commit>=3.7",
+]
+
+[project.scripts]
+mgip = "mgip.cli:main"
+mgip-healthcheck = "mgip.healthcheck:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# ---------------------------------------------------------------- tooling
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["mgip", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "N", "S", "PL", "RUF"]
+ignore = ["PLR0913"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "PLR2004", "E501", "PLR0917", "S608"]
+# Vectorized generation steps are long, linear NumPy pipelines; splitting them would hurt readability
+"src/mgip/generation/**" = ["PLR0915", "PLR0917"]
+# Platform-specific imports are intentionally local
+"src/mgip/utils/resources.py" = ["PLC0415"]
+# Report template: long Markdown text lines and one linear report-building function
+"src/mgip/analytics/customer/report.py" = ["E501", "PLR0915"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["seaborn.*", "sklearn.*", "pandera.*", "faker.*", "sqlglot.*", "pyarrow.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers -m 'not integration and not dataset'"
+markers = [
+    "integration: requires a running PostgreSQL (docker compose up -d); run with -m integration",
+    "dataset: checks the mart in the main database against the Python reference (run after mgip transform)",
+]
+
+[tool.coverage.run]
+source = ["mgip"]
+branch = true

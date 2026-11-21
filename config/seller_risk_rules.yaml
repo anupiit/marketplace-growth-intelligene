@@ -1,0 +1,24 @@
+# Rule-based seller risk classification (deterministic policy, NOT a model).
+# Metric definitions come from config/kpi_definitions.yaml. Threshold values here are
+# illustrative policy choices for the synthetic marketplace. They are not derived from data or benchmarks
+# and should be reviewed by the business owner of seller policy.
+
+version: 1
+
+window_days: 90
+min_lines: 20                      # below this -> tier "insufficient_data"
+
+# Evaluated in order. A seller gets the first tier whose condition matches.
+# "any" = breach of any listed metric threshold.
+metrics:
+  seller_defect_rate:      { medium: 0.06, high: 0.12, direction: higher_is_worse }
+  seller_cancellation_rate: { medium: 0.02, high: 0.05, direction: higher_is_worse }
+  late_handling_rate:      { medium: 0.05, high: 0.10, direction: higher_is_worse }
+  seller_fault_return_rate: { medium: 0.04, high: 0.08, direction: higher_is_worse }
+  avg_verified_rating:     { medium: 3.8,  high: 3.3,  direction: lower_is_worse }
+
+tiers:
+  - insufficient_data      # fewer than min_lines lines in the window
+  - high                   # any metric beyond its high threshold
+  - medium                 # any metric beyond its medium threshold
+  - low                    # otherwise

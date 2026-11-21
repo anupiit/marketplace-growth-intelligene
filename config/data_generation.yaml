@@ -1,0 +1,163 @@
+# Synthetic data generator configuration.
+#
+# Every value below is a generator INPUT ASSUMPTION, not an analytical finding.
+# Patterns the analytics later "discover" come from these assumptions plus random
+# noise, and must be presented that way. Changes are versioned through the manifest's
+# config hash. Business definitions (statuses, fault reasons, SLA, attribution window)
+# are NOT defined here. They are read from config/kpi_definitions.yaml.
+
+version: 2
+
+time_window:
+  start_date: "2023-01-01"
+  end_date: "2025-12-31"       # 3 years -> enough cohorts for retention curves
+  timezone: "UTC"
+  # The data is a snapshot taken at end_date + 1 day. Events after it (deliveries, returns,
+  # reviews, payments) have not happened yet, which leaves realistic in-flight states.
+
+profiles:
+  dev:
+    target_orders: 10000
+    customers: 4000
+    sellers: 150
+    products: 1200
+    target_session_conversion_rate: 0.04
+  full:
+    target_orders: 100000
+    customers: 35000
+    sellers: 1200
+    products: 8000
+    target_session_conversion_rate: 0.04
+
+currency: "USD"
+
+assumptions:
+  demand:
+    # Growth applies to customer acquisition and purchase timing intensity. Realized order
+    # growth is emergent (customers accumulate) and reported in generation_report.json.
+    yearly_growth_rate: 0.25
+    weekly_seasonality: [1.00, 0.97, 0.96, 0.98, 1.05, 1.12, 1.08]   # Mon..Sun multipliers
+    monthly_seasonality: [0.85, 0.80, 0.92, 0.95, 1.00, 0.97, 0.98, 1.02, 0.98, 1.03, 1.25, 1.45]
+    # Relative purchase/session activity by UTC hour 0..23 (evening peak)
+    hour_of_day_weights: [0.6, 0.4, 0.3, 0.25, 0.25, 0.3, 0.5, 0.8, 1.0, 1.1, 1.2, 1.25,
+                          1.3, 1.25, 1.2, 1.2, 1.25, 1.35, 1.5, 1.65, 1.7, 1.55, 1.2, 0.9]
+  customers:
+    acquisition_channels: { organic_search: 0.32, paid_search: 0.22, social: 0.18, email: 0.08, referral: 0.10, direct: 0.10 }
+    repeat_behavior: "negative_binomial"  # Gamma-distributed purchase rates -> NB order counts
+    regions: { northeast: 0.17, midwest: 0.21, south: 0.38, west: 0.24 }
+    country: "US"
+    marketing_opt_in_rate: 0.55
+    never_purchase_share: 0.15            # registered customers who never order
+    first_order_delay_mean_days: 14       # signup -> first order (exponential)
+    mean_active_lifetime_days: 540        # after first order (exponential); then churn
+    purchase_rate_gamma_shape: 0.8        # heterogeneity of repeat purchase rates (lower = more skew)
+  sessions:
+    device_mix: { mobile: 0.62, desktop: 0.32, tablet: 0.06 }
+    anonymous_session_share: 0.35
+    bounce_rate_base: 0.40
+    bot_session_share: 0.03               # is_bot_traffic = true; never converts
+    channel_mix: { organic_search: 0.30, paid_search: 0.20, social: 0.17, email: 0.10, referral: 0.08, direct: 0.15 }
+    landing_pages: { home: 0.30, category: 0.20, product: 0.30, search: 0.15, promo: 0.05 }
+    median_duration_minutes: 6
+    target_cart_abandonment_rate: 0.70    # among eligible sessions with add-to-cart
+    missing_end_share: 0.005              # browse sessions with lost session_end_ts (tracking gap)
+  # Generated orders must satisfy kpi_definitions.yaml#conversion_attribution.
+  # tests/unit/test_config_files.py checks these parameters against those rules.
+  attribution:
+    attributed_order_share: 0.97          # share of orders that carry a valid checkout session_id
+    checkout_delay_minutes_max: 20        # order_ts <= session_end_ts + delay; must be <= attribution window
+    multi_order_session_share: 0.02       # converted sessions that place a second order
+    anonymous_checkout_share: 0.15        # converted sessions that started anonymous (login at checkout)
+    session_timeout_before_checkout_share: 0.12   # converted sessions whose end precedes the order
+    # How the remaining (1 - attributed_order_share) orders fail attribution
+    unattributed_scenarios: { no_session: 0.50, outside_window: 0.30, customer_mismatch: 0.20 }
+  orders:
+    items_per_order_poisson_lambda: 1.4   # items per order = 1 + Poisson(lambda)
+    quantity_extra_poisson_lambda: 0.25   # quantity per line = 1 + Poisson(lambda), capped
+    max_quantity: 6
+    same_seller_item_share: 0.60          # extra items drawn from the first item's seller
+    promo_usage_rate: 0.22
+    cancellation_rate_base: 0.05
+    cancellation_reasons: { customer_changed_mind: 0.35, payment_failed: 0.20, out_of_stock: 0.20, delivery_too_slow: 0.15, other: 0.10 }
+    customer_cancel_slow_after_days: 1.5  # delivery_too_slow: nothing shipped after this many days
+    tax_rate: 0.07
+    annual_price_inflation: 0.03          # historical unit prices are lower than current list prices
+  discounts:
+    seller_markdown_rate: 0.15            # share of lines with a seller markdown
+    markdown_depth_range: [0.05, 0.30]
+    holiday_months: [11, 12]
+    holiday_promo_multiplier: 1.5
+    first_order_promo_multiplier: 1.3
+    promo_codes: { WELCOME10: 0.10, SAVE5: 0.05, SAVE10: 0.10, HOLIDAY15: 0.15 }
+  payments:
+    methods: { credit_card: 0.55, debit_card: 0.18, digital_wallet: 0.17, bank_transfer: 0.06, cash_on_delivery: 0.04 }
+    failure_rate: 0.02                    # first-attempt failure (not applicable to cash_on_delivery)
+    retry_success_share: 0.50             # failed first attempts recovered by a second attempt
+    credit_card_installments: { "1": 0.70, "3": 0.15, "6": 0.10, "12": 0.05 }
+    bank_transfer_median_delay_hours: 4
+  sellers:
+    tiers: { bronze: 0.55, silver: 0.30, gold: 0.15 }
+    quality_beta: { alpha: 8.0, beta: 2.0 }  # latent seller reliability; drives defects below
+    tier_quality_noise_sd: 0.08           # tiers follow quality with noise (gold = best)
+    pre_window_share: 0.45                # sellers onboarded before start_date
+    size_lognormal_sigma: 1.2             # seller demand concentration
+  products:
+    pre_window_share: 0.60                # products listed before start_date (sellers onboarded earlier)
+    primary_category_share: 0.70
+    cost_ratio_range: [0.45, 0.80]        # unit_cost / list_price
+    charm_pricing_share: 0.60             # prices ending in .99
+    inactive_share: 0.08
+    popularity_lognormal_sigma: 1.0
+  shipments:
+    carriers:
+      carrier_a: { share: 0.35, extra_delay_mean_days: 0.15 }
+      carrier_b: { share: 0.30, extra_delay_mean_days: 0.30 }
+      carrier_c: { share: 0.20, extra_delay_mean_days: 0.50 }
+      carrier_d: { share: 0.15, extra_delay_mean_days: 0.90 }
+    methods:
+      standard: { promised_days: 5, share: 0.70, fee: 4.99, free_threshold: 35.0, base_transit_days: 2.5 }
+      express:  { promised_days: 2, share: 0.12, fee: 12.99, free_threshold: null, base_transit_days: 0.8 }
+      economy:  { promised_days: 8, share: 0.18, fee: 2.99, free_threshold: 25.0, base_transit_days: 4.5 }
+    transit_gamma_shape: 6.0
+    # Seller handling time (order -> handover) is lognormal with
+    # median_hours = best_median_hours + quality_penalty_hours * (1 - quality)^2
+    handling: { best_median_hours: 16, quality_penalty_hours: 50, sigma: 0.45 }
+    lost_rate: 0.003
+    lost_declared_after_days: 14
+  returns:
+    return_rate_base: 0.08                # adjusted per category and seller quality
+    reasons: { damaged: 0.18, not_as_described: 0.24, wrong_item: 0.10, size_fit: 0.28, changed_mind: 0.20 }
+    # Terminal state of each return. The status shown is the latest stage reached by the snapshot.
+    statuses: { refunded: 0.78, rejected: 0.07, received: 0.06, approved: 0.05, requested: 0.04 }
+    request_delay_mean_days: 7            # after delivery, truncated at return_window_days
+    partial_refund_share: 0.10
+    seller_quality_effect: 0.5            # weight of seller quality in return probability
+    seller_fault_quality_exponent: 1.5    # how strongly low quality shifts reasons to seller-fault
+  reviews:
+    verified_review_rate: 0.22            # share of delivered lines that get a review
+    unverified_reviews_per_1k_lines: 5    # reviews with no order_item (verified_purchase = false)
+    review_text_rate: 0.60                # share of reviews with text (otherwise NULL)
+    rating_distribution: { "1": 0.05, "2": 0.06, "3": 0.12, "4": 0.30, "5": 0.47 }   # baseline before adjustments
+    max_days_after_delivery: 60
+    delay_mean_days: 7
+    negative_experience_review_boost: 1.5 # late/returned lines are more likely to be reviewed
+    # Shifts of a latent N(0,1) satisfaction score (ordinal model on the baseline distribution)
+    rating_adjustments: { late_delivery: -0.8, seller_fault_return: -1.3, other_return: -0.4, seller_quality_slope: 2.5 }
+
+categories:
+  - { name: electronics,     commission_rate: 0.08, price_range: [20, 1500], return_multiplier: 1.0,
+      subcategories: [smartphones, laptops, headphones, cameras, smart_home] }
+  - { name: fashion,         commission_rate: 0.15, price_range: [8, 250],   return_multiplier: 2.2,
+      subcategories: [womens_clothing, mens_clothing, shoes, bags, jewelry] }
+  - { name: home_kitchen,    commission_rate: 0.12, price_range: [5, 600],   return_multiplier: 0.9,
+      subcategories: [cookware, furniture, bedding, home_decor] }
+  - { name: beauty,          commission_rate: 0.14, price_range: [4, 120],   return_multiplier: 0.6,
+      subcategories: [skincare, makeup, haircare, fragrance] }
+  - { name: sports_outdoors, commission_rate: 0.12, price_range: [10, 800],  return_multiplier: 1.0,
+      subcategories: [fitness_equipment, camping, cycling, sportswear] }
+  - { name: books_media,     commission_rate: 0.10, price_range: [3, 80],    return_multiplier: 0.4,
+      subcategories: [fiction, non_fiction, music, video_games] }
+  - { name: toys_games,      commission_rate: 0.12, price_range: [5, 200],   return_multiplier: 0.8,
+      subcategories: [board_games, building_sets, dolls, outdoor_toys] }
+  - { name: grocery,         commission_rate: 0.07, price_range: [2, 60],    return_multiplier: 0.3,
+      subcategories: [snacks, beverages, pantry, coffee_tea] }

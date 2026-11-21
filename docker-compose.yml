@@ -1,0 +1,34 @@
+name: mgip
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: mgip-postgres
+    restart: unless-stopped
+    # Only database variables are passed in. LLM keys never reach the container.
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-marketplace}
+      POSTGRES_TEST_DB: ${POSTGRES_TEST_DB:-marketplace_test}
+      POSTGRES_USER: ${POSTGRES_SUPERUSER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set POSTGRES_SUPERUSER_PASSWORD in .env}
+      MGIP_APP_USER: ${MGIP_APP_USER:-mgip_app}
+      MGIP_APP_PASSWORD: ${MGIP_APP_PASSWORD:?set MGIP_APP_PASSWORD in .env}
+      MGIP_BI_USER: ${MGIP_BI_USER:-mgip_bi}
+      MGIP_BI_PASSWORD: ${MGIP_BI_PASSWORD:?set MGIP_BI_PASSWORD in .env}
+      MGIP_AGENT_USER: ${MGIP_AGENT_USER:-mgip_agent}
+      MGIP_AGENT_PASSWORD: ${MGIP_AGENT_PASSWORD:?set MGIP_AGENT_PASSWORD in .env}
+      AGENT_STATEMENT_TIMEOUT_MS: ${AGENT_STATEMENT_TIMEOUT_MS:-15000}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - mgip_pgdata:/var/lib/postgresql/data
+      # Runs once, on first initialization of an empty volume
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mgip_pgdata:
