@@ -12,7 +12,7 @@ answers natural-language questions with validated, read-only SQL and evidence-ba
 > Recommendations are hypotheses to test, not expected business improvements. See
 > [ARCHITECTURE §6.3](docs/ARCHITECTURE.md#63-synthetic-data-limitations).
 
-**Status:** Phase 5B, return lifecycle timestamps and historical seller-risk correction, is complete (see [docs/RETURN_LIFECYCLE.md](docs/RETURN_LIFECYCLE.md), [docs/MIGRATIONS.md](docs/MIGRATIONS.md)). Phase 5A: [docs/CUSTOMER_ANALYTICS.md](docs/CUSTOMER_ANALYTICS.md). Earlier phases: see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
+**Status:** Phase 5C, leakage-free seller-risk machine learning, is complete (see [docs/SELLER_RISK_ML.md](docs/SELLER_RISK_ML.md)). Phase 5B: [docs/RETURN_LIFECYCLE.md](docs/RETURN_LIFECYCLE.md), [docs/MIGRATIONS.md](docs/MIGRATIONS.md). Phase 5A: [docs/CUSTOMER_ANALYTICS.md](docs/CUSTOMER_ANALYTICS.md). Earlier phases: see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 [docs/DATA_GENERATION.md](docs/DATA_GENERATION.md), [docs/DATA_LOADING.md](docs/DATA_LOADING.md) and
 [docs/DATA_MART.md](docs/DATA_MART.md).
 
@@ -79,6 +79,8 @@ mgip load --run-id <run_id>             # one transaction: TRUNCATE + COPY + ass
 mgip transform                          # rebuild mart (star schema, aggregates, KPI views) in one transaction (~85 s FULL)
 mgip quality                            # 33 core + mart SQL assertions, exit 1 on failure
 mgip analyze customers                  # SYNTHETIC customer report: segments, retention, churn, value
+mgip ml train                           # SYNTHETIC seller-risk models: chronological split, baselines, registry
+mgip ml predict --model-version <v>     # score the latest snapshot with a hash-verified model
 pytest -m integration                   # integration tests against POSTGRES_TEST_DB
 pytest -m dataset                       # main-DB mart vs independent Python KPI reference
 ```

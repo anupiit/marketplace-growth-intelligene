@@ -22,6 +22,14 @@ pytest -m dataset                  # parity of the main DB's mart with the Pytho
 3. `ANALYZE`, then all 17 `sql/quality/mart` assertions. Any failure rolls back the whole rebuild and the
    previous mart stays live (PostgreSQL DDL is transactional). `ops.pipeline_runs` records `failed`.
 
+## Seller-risk ML tables (Phase 5C)
+
+`44_ml_params`, `45_ml_seller_features` and `46_ml_seller_labels` build point-in-time model features
+and forward outcome labels for every `seller_risk_rule_tiers` row. The registry tables
+(`ml_feature_sets`, `ml_training_runs`, `ml_model_versions`, `ml_evaluation_metrics`, `ml_predictions`)
+are created by `sql/ddl/005_ml_registry.sql`, written only by `mgip ml`, and never dropped by the
+transform. See [SELLER_RISK_ML.md](SELLER_RISK_ML.md). Approved KPI objects are unchanged.
+
 ## Star schema and grains
 
 | Object | Grain (PK) | Notes |

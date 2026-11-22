@@ -1,0 +1,48 @@
+# Seller-risk ML (Phase 5C). Predicts the probability that a seller who is NOT high risk at
+# snapshot T becomes high risk under the APPROVED rule policy (config/seller_risk_rules.yaml:
+# 90-day window, 20-line minimum, thresholds, precedence) within the next 90 days.
+# SYNTHETIC DATA: metrics describe recoverability of generator assumptions, not real performance.
+
+version: 1
+feature_schema_version: "1.0"
+
+target:
+  # Monthly-grid form of the 90-day horizon (decision 2026-11-21): the approved tier at the next
+  # 3 monthly snapshots T+1m, T+2m, T+3m (89-92 days after T). Positive if any of them is 'high'.
+  horizon_snapshots: 3
+  # Population at T: sellers the policy classifies at T and who are not already high.
+  population_states: [low, medium]
+  # Negative only when ALL horizon snapshots are classified (low/medium). Partly or fully
+  # insufficient future windows are 'insufficient_outcome', never negative (decision 2026-11-21).
+  negatives_require_all_classified: true
+
+features:
+  window_days: 90            # approved feature observation window [T - 90 d, T)
+  trend_recent_days: 30      # recent sub-window [T - 30 d, T) vs early [T - 90 d, T - 60 d)
+
+split:
+  # Chronological, by snapshot date T. Each split's label horizon (T + 3 months) ends at or
+  # before the first snapshot of the next split (purge), so no label window crosses a boundary.
+  train: { first: 2023-06-01, last: 2024-09-01 }
+  validation: { first: 2024-12-01, last: 2025-04-01 }
+  test: { first: 2025-07-01, last: 2025-10-01 }
+
+models:
+  random_seed: 42
+  selection_metric: average_precision   # PR-AUC on validation; the test set is used once
+  logistic_regression:
+    C: [0.01, 0.1, 1.0, 10.0]
+    class_weight: balanced
+    max_iter: 2000
+  random_forest:
+    n_estimators: 400
+    max_depth: [4, 8, null]
+    min_samples_leaf: [5, 20, 50]
+    max_features: sqrt
+    class_weight: balanced_subsample
+  calibration: sigmoid      # fitted on validation predictions only (never test labels)
+  # Decision threshold for confusion-matrix metrics: chosen on validation (max F1) and then
+  # applied unchanged to test. Fixed thresholds and top-k are reported in addition.
+  report_thresholds: [0.2, 0.3, 0.5]
+  report_top_k_share: [0.1, 0.2]
+  bootstrap: { resamples: 1000, seed: 7 }   # seller-clustered bootstrap for test comparisons

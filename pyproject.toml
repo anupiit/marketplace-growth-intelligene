@@ -73,13 +73,19 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "N", "S", "PL", "RUF"]
 ignore = ["PLR0913"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S106", "PLR2004", "E501", "PLR0917", "S608"]
+"tests/**" = ["S101", "S105", "S106", "PLR2004", "E501", "PLR0917", "S608", "N803", "N806"]
 # Vectorized generation steps are long, linear NumPy pipelines; splitting them would hurt readability
 "src/mgip/generation/**" = ["PLR0915", "PLR0917"]
 # Platform-specific imports are intentionally local
 "src/mgip/utils/resources.py" = ["PLC0415"]
 # Report template: long Markdown text lines and one linear report-building function
 "src/mgip/analytics/customer/report.py" = ["E501", "PLR0915"]
+# scikit-learn convention (X, X_tr) and explicit train/validation fit signatures
+"src/mgip/ml/**" = ["N803", "N806", "PLR0917"]
+# Report Markdown template and inline SQL statements
+"src/mgip/ml/seller_risk/report.py" = ["E501", "PLR0915"]
+"src/mgip/ml/seller_risk/registry.py" = ["E501"]
+"src/mgip/ml/seller_risk/runner.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.11"
@@ -88,7 +94,7 @@ plugins = ["pydantic.mypy"]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["seaborn.*", "sklearn.*", "pandera.*", "faker.*", "sqlglot.*", "pyarrow.*"]
+module = ["seaborn.*", "sklearn.*", "pandera.*", "faker.*", "sqlglot.*", "pyarrow.*", "joblib.*", "scipy.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

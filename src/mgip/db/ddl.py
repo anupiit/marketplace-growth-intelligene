@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from pathlib import Path
 
 from sqlalchemy import Engine, text
@@ -22,14 +23,41 @@ def ddl_files(ddl_dir: Path = DDL_DIR) -> list[Path]:
     return files
 
 
+_VERSION = re.compile(r"INSERT INTO ops\.schema_migrations \(version\) VALUES \('([^']+)'\)")
+
+
+def migration_version(sql: str) -> str | None:
+    """The ops.schema_migrations version a DDL file records, if any."""
+    m = _VERSION.search(sql)
+    return m.group(1) if m else None
+
+
 def apply_ddl(engine: Engine, ddl_dir: Path = DDL_DIR) -> list[str]:
-    """Run every DDL file in name order in one transaction. Returns the applied file names."""
+    """Apply the DDL files in name order in one transaction. Returns the files executed.
+
+    A file that records a migration version runs once: it is skipped when that version is already
+    in ops.schema_migrations. A later migration may therefore supersede an earlier one (e.g. 005
+    widens the command CHECK that 003 created) without the earlier file being re-run against data
+    it no longer accepts. Files without a version (001) are idempotent and run every time.
+    """
     applied: list[str] = []
     with engine.begin() as conn:
+        recorded: set[str] = set()
+        if conn.execute(text("SELECT to_regclass('ops.schema_migrations')")).scalar_one():
+            recorded = set(
+                conn.execute(text("SELECT version FROM ops.schema_migrations")).scalars()
+            )
         for path in ddl_files(ddl_dir):
+            sql = path.read_text(encoding="utf-8")
+            version = migration_version(sql)
+            if version is not None and version in recorded:
+                log.debug("DDL %s already applied (%s)", path.name, version)
+                continue
             # Multi-statement scripts without parameters run through the driver directly
-            conn.exec_driver_sql(path.read_text(encoding="utf-8"))
+            conn.exec_driver_sql(sql)
             applied.append(path.name)
+            if version is not None:
+                recorded.add(version)
             log.info("applied DDL %s", path.name)
     return applied
 

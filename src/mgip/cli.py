@@ -268,6 +268,76 @@ def analyze_customers(
     typer.echo(f"elapsed {time.perf_counter() - t0:.1f}s, peak memory {peak_memory_mb()} MB")
 
 
+ml_app = typer.Typer(no_args_is_help=True, help="Seller-risk machine learning (SYNTHETIC data)")
+app.add_typer(ml_app, name="ml")
+
+
+@ml_app.command("train")
+def ml_train(
+    out_dir: Annotated[Path, typer.Option(help="Report output folder")] = Path("reports/ml"),
+    raw_dir: Annotated[Path, typer.Option(help="Root folder of generated runs")] = RAW_DIR,
+) -> None:
+    """Train, evaluate and register seller-risk models (chronological split, test used once)."""
+    _setup()
+    from mgip.ml.seller_risk.runner import run_train  # noqa: PLC0415
+
+    try:
+        out = run_train(_engine(), raw_dir, out_dir)  # type: ignore[arg-type]
+    except MgipError as exc:
+        log.error("%s", exc)
+        raise typer.Exit(code=2) from exc
+    r = out.result
+    for split, s in r.periods.items():
+        typer.echo(
+            f"  {split:<10} {s['first_snapshot']}..{s['last_snapshot']}  "
+            f"examples={s['examples']:,} positives={s['positives']} rate={s['positive_rate']}"
+        )
+    for name in (
+        "rule_policy",
+        "rule_margin_heuristic",
+        "majority_class",
+        "logistic_regression",
+        "random_forest",
+    ):
+        m = r.metrics[name]["test"]
+        typer.echo(
+            f"  test {name:<24} PR-AUC={m['pr_auc']:.3f} "
+            f"ROC-AUC={m['roc_auc']:.3f} Brier={m['brier']:.3f}"
+        )
+    typer.echo(f"selected (validation PR-AUC): {out.ids.get('selected', r.selected)}")
+    typer.echo(f"report: {out.report}")
+    typer.echo(f"elapsed {out.seconds:.1f}s, peak memory {out.peak_mb} MB  [SYNTHETIC data]")
+
+
+@ml_app.command("predict")
+def ml_predict(
+    model_version: Annotated[
+        str, typer.Option(help="Registered model version (mart.ml_model_versions)")
+    ],
+    snapshot: Annotated[
+        str | None, typer.Option(help="Snapshot date YYYY-MM-DD (default: latest)")
+    ] = None,
+    raw_dir: Annotated[Path, typer.Option(help="Root folder of generated runs")] = RAW_DIR,
+) -> None:
+    """Score one snapshot's population with a stored, hash-verified model version."""
+    _setup()
+    from datetime import date  # noqa: PLC0415
+
+    from mgip.ml.seller_risk.runner import run_predict  # noqa: PLC0415
+
+    try:
+        day = date.fromisoformat(snapshot) if snapshot else None
+        rows = run_predict(_engine(), raw_dir, model_version, day)  # type: ignore[arg-type]
+    except (MgipError, ValueError) as exc:
+        log.error("%s", exc)
+        raise typer.Exit(code=2) from exc
+    typer.echo(
+        f"scored {len(rows):,} sellers at {rows['snapshot_date'].iloc[0].date()}; "
+        f"flagged {int(rows['flagged'].sum())}; "
+        f"mean risk {rows['probability'].mean():.3f} [SYNTHETIC]"
+    )
+
+
 @app.command("init-db")
 def init_db() -> None:
     """Apply the idempotent core + ops DDL as mgip_app."""

@@ -99,3 +99,11 @@ def test_customer_analytics_match_reference(main_engine: Engine) -> None:
 
     problems, _ = customer_mismatches(main_engine)
     assert problems == []
+
+
+def test_seller_risk_ml_features_and_labels_match_reference(main_engine: Engine) -> None:
+    from tests.integration.ml_helpers import ml_mismatches  # noqa: PLC0415
+
+    problems, sql = ml_mismatches(main_engine)
+    assert problems == []
+    assert len(sql["ml_seller_features"]) == len(sql["ml_seller_risk_labels"]) > 0

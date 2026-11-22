@@ -2,8 +2,13 @@
 
 ## Framework
 
-- `sql/ddl/NNN_*.sql` are **idempotent, additive** files. `mgip init-db` and every `mgip load` apply
-  them in name order, in one transaction, as `mgip_app`.
+- `sql/ddl/NNN_*.sql` are **idempotent, additive** files. `mgip init-db` and every `mgip load`,
+  `transform`, `quality` and `validate` apply them in name order, in one transaction, as `mgip_app`.
+- **Version-gated (Phase 5C):** a file that records an `ops.schema_migrations` version runs **once**;
+  it is skipped when that version is already recorded. Version-less files (`001_core.sql`) are
+  idempotent and re-run. This lets a later migration supersede an earlier one: `005` widens the
+  command CHECK that `003` created. Before the fix, re-running `003` after the first `ml_*` pipeline
+  run would have failed every later load or transform; a regression test covers it.
 - `ops.schema_migrations` records each version.
 - An applied file is **never edited**; a change gets a new file.
 - Rollback scripts live in `sql/rollback/`. They are never applied automatically.
@@ -14,6 +19,7 @@
 | `002_ops.sql` | | pipeline_runs, data_quality_results, schema_migrations |
 | `003_ops_phase4.sql` | `ops-2-phase4` | transform and quality commands in ops |
 | `004_core_return_lifecycle.sql` | `core-2.1.0-return-lifecycle` | return lifecycle (Phase 5B) |
+| `005_ml_registry.sql` | `ml-1-seller-risk-registry` | ML registry tables in mart; `ml_train` / `ml_predict` commands in ops (Phase 5C) |
 
 ## 004: return lifecycle
 

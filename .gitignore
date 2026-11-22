@@ -39,3 +39,6 @@ Thumbs.db
 
 # streamlit
 .streamlit/secrets.toml
+
+# trained model artifacts (reproducible from code + data + seed; SHA-256 in mart.ml_model_versions)
+models/

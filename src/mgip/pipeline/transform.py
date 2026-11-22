@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -28,6 +29,7 @@ from mgip.config.settings import PROJECT_ROOT
 from mgip.db.ddl import apply_ddl
 from mgip.db.sqlrun import assertion_violations, execute_file, sql_files
 from mgip.exceptions import ConfigError, PipelineError
+from mgip.ml.seller_risk.config import SellerRiskMlConfig, load_ml_config
 from mgip.pipeline.monitoring import PipelineRun, last_successful_load, sanitize_error
 
 log = logging.getLogger(__name__)
@@ -38,6 +40,7 @@ MART_ASSERTIONS_DIR = PROJECT_ROOT / "sql" / "quality" / "mart"
 RISK_RULES_PATH = PROJECT_ROOT / "config" / "seller_risk_rules.yaml"
 PARAMS_FILE = "00_kpi_params.sql"
 CUSTOMER_PARAMS_FILE = "49_customer_params.sql"
+ML_PARAMS_FILE = "44_ml_params.sql"
 
 
 @dataclass
@@ -135,6 +138,25 @@ def _insert_params(conn: Connection, params: dict[str, Any], risk: dict[str, Any
     )
 
 
+def _insert_ml_params(conn: Connection, cfg: SellerRiskMlConfig) -> None:
+    conn.execute(
+        text(
+            "INSERT INTO mart.ml_params (config_version, feature_schema_version, "
+            "horizon_snapshots, population_states, negatives_require_all_classified, "
+            "feature_window_days, trend_recent_days) VALUES (:v, :fs, :h, :pop, :strict, :w, :tr)"
+        ),
+        {
+            "v": cfg.version,
+            "fs": cfg.feature_schema_version,
+            "h": cfg.target.horizon_snapshots,
+            "pop": list(cfg.target.population_states),
+            "strict": cfg.target.negatives_require_all_classified,
+            "w": cfg.features.window_days,
+            "tr": cfg.features.trend_recent_days,
+        },
+    )
+
+
 def _insert_customer_params(conn: Connection, cfg: CustomerAnalyticsConfig) -> None:
     """Phase 5A: customer analytics parameters and ordered segment rules from config."""
     conn.execute(
@@ -206,11 +228,18 @@ def run_transform(
     try:
         params = build_params(catalog or load_kpi_catalog(), risk := load_risk_rules(), manifest)
         customer_cfg = load_customer_config()
+        ml_cfg = load_ml_config()
         mart_files = sql_files(MARTS_DIR)
         if not mart_files or mart_files[0].name != PARAMS_FILE:
             raise PipelineError(f"{PARAMS_FILE} must be the first file in {MARTS_DIR}")
         files = mart_files + sql_files(KPIS_DIR) + list(extra_sql_files or [])
         assertions = sql_files(MART_ASSERTIONS_DIR)
+        # parameter tables are filled right after the file that creates them
+        hooks: dict[str, Callable[[Connection], None]] = {
+            PARAMS_FILE: lambda c: _insert_params(c, params, risk),
+            CUSTOMER_PARAMS_FILE: lambda c: _insert_customer_params(c, customer_cfg),
+            ML_PARAMS_FILE: lambda c: _insert_ml_params(c, ml_cfg),
+        }
         with engine.begin() as conn:
             conn.exec_driver_sql("SET LOCAL TimeZone = 'UTC'")
             conn.exec_driver_sql("SET LOCAL lock_timeout = '60s'")
@@ -220,10 +249,9 @@ def run_transform(
                     execute_file(conn, path)
                 except Exception as exc:
                     raise PipelineError(f"{path.name} failed: {exc}") from exc
-                if path.name == PARAMS_FILE:
-                    _insert_params(conn, params, risk)
-                elif path.name == CUSTOMER_PARAMS_FILE:
-                    _insert_customer_params(conn, customer_cfg)
+                hook = hooks.get(path.name)
+                if hook is not None:
+                    hook(conn)
                 result.file_seconds[path.name] = round(time.perf_counter() - t, 3)
                 log.info("transform %-32s %.2fs", path.name, result.file_seconds[path.name])
 
