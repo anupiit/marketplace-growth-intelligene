@@ -1,0 +1,37 @@
+# AOV query templates (Phase 7C). Definition: config/kpi_definitions.yaml#aov.
+# Ratio of the approved components merchandise_non_cancelled / orders_non_cancelled (the same
+# numerator and denominator as v_kpi_summary and v_kpi_value_monthly). Order grain: never split by
+# seller or category.
+kpi: aov
+templates:
+  - id: aov.total
+    breakdown: total
+    title: Average order value for a period (order date)
+    sources: [agg_daily_kpis]
+    params: [period_start, period_end]
+    key_columns: []
+    sql: |
+      SELECT COALESCE(SUM(d.merchandise_non_cancelled), 0) AS numerator,
+             COALESCE(SUM(d.orders_non_cancelled), 0) AS denominator,
+             CASE WHEN SUM(d.orders_non_cancelled) > 0
+                  THEN SUM(d.merchandise_non_cancelled) / CAST(SUM(d.orders_non_cancelled) AS DECIMAL) END AS value,
+             COUNT(*) AS days_in_scope
+      FROM agg_daily_kpis AS d
+      WHERE (:period_start IS NULL OR d.date_key >= :period_start)
+        AND (:period_end IS NULL OR d.date_key <= :period_end)
+
+  - id: aov.monthly
+    breakdown: month
+    title: Average order value by month
+    sources: [v_kpi_value_monthly]
+    params: [month_from, month_to]
+    key_columns: [month_start]
+    sql: |
+      SELECT m.month_start,
+             m.aov_numerator AS numerator,
+             m.non_cancelled_orders AS denominator,
+             m.aov AS value
+      FROM v_kpi_value_monthly AS m
+      WHERE (:month_from IS NULL OR m.month_start >= :month_from)
+        AND (:month_to IS NULL OR m.month_start <= :month_to)
+      ORDER BY m.month_start

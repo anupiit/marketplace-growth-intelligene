@@ -1,0 +1,82 @@
+# Take rate query templates (Phase 7C). Definition: config/kpi_definitions.yaml#take_rate.
+# Ratio of the approved sums net_revenue / nmv, NULL when NMV is 0 (as in v_kpi_summary and
+# v_kpi_value_monthly). Seller rankings apply the analyst's 20-order-line minimum (min_population).
+kpi: take_rate
+templates:
+  - id: take_rate.total
+    breakdown: total
+    title: Take rate for a period (order date)
+    sources: [agg_daily_kpis]
+    params: [period_start, period_end]
+    key_columns: []
+    sql: |
+      SELECT COALESCE(SUM(d.net_revenue), 0) AS numerator,
+             COALESCE(SUM(d.nmv), 0) AS denominator,
+             CASE WHEN SUM(d.nmv) <> 0 THEN SUM(d.net_revenue) / SUM(d.nmv) END AS value,
+             COUNT(*) AS days_in_scope
+      FROM agg_daily_kpis AS d
+      WHERE (:period_start IS NULL OR d.date_key >= :period_start)
+        AND (:period_end IS NULL OR d.date_key <= :period_end)
+
+  - id: take_rate.monthly
+    breakdown: month
+    title: Take rate by month
+    sources: [v_kpi_value_monthly]
+    params: [month_from, month_to]
+    key_columns: [month_start]
+    sql: |
+      SELECT m.month_start,
+             m.net_revenue AS numerator,
+             m.nmv AS denominator,
+             m.take_rate AS value,
+             m.is_refund_mature
+      FROM v_kpi_value_monthly AS m
+      WHERE (:month_from IS NULL OR m.month_start >= :month_from)
+        AND (:month_to IS NULL OR m.month_start <= :month_to)
+      ORDER BY m.month_start
+
+  - id: take_rate.by_top_category
+    breakdown: top_category
+    title: Take rate by top-level category
+    sources: [fct_order_items, dim_product]
+    params: [period_start, period_end, top_category]
+    key_columns: [top_category]
+    sql: |
+      SELECT p.top_category_name AS top_category,
+             COALESCE(SUM(i.net_revenue_amount), 0) AS numerator,
+             COALESCE(SUM(i.nmv_amount), 0) AS denominator,
+             CASE WHEN SUM(i.nmv_amount) <> 0 THEN SUM(i.net_revenue_amount) / SUM(i.nmv_amount) END AS value,
+             COUNT(*) AS order_lines
+      FROM fct_order_items AS i
+      JOIN dim_product AS p ON p.product_id = i.product_id
+      WHERE (:period_start IS NULL OR i.order_date >= :period_start)
+        AND (:period_end IS NULL OR i.order_date <= :period_end)
+        AND (:top_category IS NULL OR p.top_category_name = :top_category)
+      GROUP BY p.top_category_name
+      ORDER BY value DESC NULLS LAST, top_category
+
+  - id: take_rate.by_seller
+    breakdown: seller
+    title: Sellers ranked by take rate (at least min_population order lines)
+    sources: [fct_order_items, dim_product, dim_seller]
+    params: [period_start, period_end, top_category, limit, sort, min_population]
+    key_columns: [seller_id]
+    sql: |
+      SELECT i.seller_id,
+             s.seller_name,
+             SUM(i.net_revenue_amount) AS numerator,
+             SUM(i.nmv_amount) AS denominator,
+             SUM(i.net_revenue_amount) / SUM(i.nmv_amount) AS value,
+             COUNT(*) AS order_lines,
+             COUNT(*) OVER () AS sellers_in_scope
+      FROM fct_order_items AS i
+      JOIN dim_product AS p ON p.product_id = i.product_id
+      JOIN dim_seller AS s ON s.seller_id = i.seller_id
+      WHERE (:period_start IS NULL OR i.order_date >= :period_start)
+        AND (:period_end IS NULL OR i.order_date <= :period_end)
+        AND (:top_category IS NULL OR p.top_category_name = :top_category)
+      GROUP BY i.seller_id, s.seller_name
+      HAVING COUNT(*) >= :min_population AND SUM(i.nmv_amount) <> 0
+      ORDER BY CASE WHEN :sort = 'lowest' THEN SUM(i.net_revenue_amount) / SUM(i.nmv_amount)
+                    ELSE -(SUM(i.net_revenue_amount) / SUM(i.nmv_amount)) END, i.seller_id
+      LIMIT :limit

@@ -1,0 +1,104 @@
+# On-time delivery rate query templates (Phase 7C). Definition: config/kpi_definitions.yaml#on_time_delivery_rate.
+# Ratio of the approved shipment components is_on_time / is_due (fct_shipments, bucketed by
+# promised_delivery_date, exactly as agg_daily_kpis and v_kpi_on_time_delivery_monthly). Shipment grain:
+# one shipment per order and seller, so carrier / method / seller splits add up without fan-out.
+# Not offered by category (a shipment can carry several categories).
+kpi: on_time_delivery_rate
+templates:
+  - id: on_time_delivery_rate.total
+    breakdown: total
+    title: On-time delivery rate for a period (promised delivery date)
+    sources: [agg_daily_kpis]
+    params: [period_start, period_end]
+    key_columns: []
+    sql: |
+      SELECT COALESCE(SUM(d.on_time_shipments), 0) AS numerator,
+             COALESCE(SUM(d.due_shipments), 0) AS denominator,
+             CASE WHEN SUM(d.due_shipments) > 0
+                  THEN CAST(SUM(d.on_time_shipments) AS DECIMAL) / SUM(d.due_shipments) END AS value,
+             COUNT(*) AS days_in_scope
+      FROM agg_daily_kpis AS d
+      WHERE (:period_start IS NULL OR d.date_key >= :period_start)
+        AND (:period_end IS NULL OR d.date_key <= :period_end)
+
+  - id: on_time_delivery_rate.monthly
+    breakdown: month
+    title: On-time delivery rate by promised month
+    sources: [v_kpi_on_time_delivery_monthly]
+    params: [month_from, month_to]
+    key_columns: [month_start]
+    sql: |
+      SELECT t.month_start,
+             t.on_time_shipments AS numerator,
+             t.due_shipments AS denominator,
+             t.on_time_delivery_rate AS value,
+             t.overdue_undelivered_shipments
+      FROM v_kpi_on_time_delivery_monthly AS t
+      WHERE (:month_from IS NULL OR t.month_start >= :month_from)
+        AND (:month_to IS NULL OR t.month_start <= :month_to)
+      ORDER BY t.month_start
+
+  - id: on_time_delivery_rate.by_carrier
+    breakdown: carrier
+    title: On-time delivery rate by carrier
+    sources: [fct_shipments]
+    params: [period_start, period_end, seller_id]
+    key_columns: [carrier]
+    sql: |
+      SELECT s.carrier,
+             COUNT(*) FILTER (WHERE s.is_on_time) AS numerator,
+             COUNT(*) FILTER (WHERE s.is_due) AS denominator,
+             CASE WHEN COUNT(*) FILTER (WHERE s.is_due) > 0
+                  THEN CAST(COUNT(*) FILTER (WHERE s.is_on_time) AS DECIMAL)
+                       / COUNT(*) FILTER (WHERE s.is_due) END AS value
+      FROM fct_shipments AS s
+      WHERE (:period_start IS NULL OR s.promised_delivery_date >= :period_start)
+        AND (:period_end IS NULL OR s.promised_delivery_date <= :period_end)
+        AND (:seller_id IS NULL OR s.seller_id = :seller_id)
+      GROUP BY s.carrier
+      ORDER BY value DESC NULLS LAST, s.carrier
+
+  - id: on_time_delivery_rate.by_shipping_method
+    breakdown: shipping_method
+    title: On-time delivery rate by shipping method
+    sources: [fct_shipments]
+    params: [period_start, period_end, seller_id]
+    key_columns: [shipping_method]
+    sql: |
+      SELECT s.shipping_method,
+             COUNT(*) FILTER (WHERE s.is_on_time) AS numerator,
+             COUNT(*) FILTER (WHERE s.is_due) AS denominator,
+             CASE WHEN COUNT(*) FILTER (WHERE s.is_due) > 0
+                  THEN CAST(COUNT(*) FILTER (WHERE s.is_on_time) AS DECIMAL)
+                       / COUNT(*) FILTER (WHERE s.is_due) END AS value
+      FROM fct_shipments AS s
+      WHERE (:period_start IS NULL OR s.promised_delivery_date >= :period_start)
+        AND (:period_end IS NULL OR s.promised_delivery_date <= :period_end)
+        AND (:seller_id IS NULL OR s.seller_id = :seller_id)
+      GROUP BY s.shipping_method
+      ORDER BY value DESC NULLS LAST, s.shipping_method
+
+  - id: on_time_delivery_rate.by_seller
+    breakdown: seller
+    title: Sellers ranked by on-time delivery rate (at least min_population due shipments)
+    sources: [fct_shipments, dim_seller]
+    params: [period_start, period_end, limit, sort, min_population]
+    key_columns: [seller_id]
+    sql: |
+      SELECT s.seller_id,
+             d.seller_name,
+             COUNT(*) FILTER (WHERE s.is_on_time) AS numerator,
+             COUNT(*) FILTER (WHERE s.is_due) AS denominator,
+             CAST(COUNT(*) FILTER (WHERE s.is_on_time) AS DECIMAL) / COUNT(*) FILTER (WHERE s.is_due) AS value,
+             COUNT(*) OVER () AS sellers_in_scope
+      FROM fct_shipments AS s
+      JOIN dim_seller AS d ON d.seller_id = s.seller_id
+      WHERE (:period_start IS NULL OR s.promised_delivery_date >= :period_start)
+        AND (:period_end IS NULL OR s.promised_delivery_date <= :period_end)
+      GROUP BY s.seller_id, d.seller_name
+      HAVING COUNT(*) FILTER (WHERE s.is_due) >= :min_population
+      ORDER BY CASE WHEN :sort = 'lowest'
+                    THEN CAST(COUNT(*) FILTER (WHERE s.is_on_time) AS DECIMAL) / COUNT(*) FILTER (WHERE s.is_due)
+                    ELSE -(CAST(COUNT(*) FILTER (WHERE s.is_on_time) AS DECIMAL) / COUNT(*) FILTER (WHERE s.is_due)) END,
+               s.seller_id
+      LIMIT :limit

@@ -1,0 +1,92 @@
+# Seller gross margin rate query templates (Phase 7C). Definition: config/kpi_definitions.yaml#gross_margin_rate.
+# Ratio of the approved kept-line components: SUM(line_total - cogs_amount) / SUM(line_total) over
+# is_kept_line (fct_order_items, exactly as agg_daily_kpis and v_kpi_gross_margin_monthly), NULL when
+# the kept line total is 0. Line grain: category and seller splits are additive.
+kpi: gross_margin_rate
+templates:
+  - id: gross_margin_rate.total
+    breakdown: total
+    title: Gross margin rate for a period (order date)
+    sources: [agg_daily_kpis]
+    params: [period_start, period_end]
+    key_columns: []
+    sql: |
+      SELECT COALESCE(SUM(d.gross_margin_amount), 0) AS numerator,
+             COALESCE(SUM(d.kept_line_total), 0) AS denominator,
+             CASE WHEN SUM(d.kept_line_total) <> 0
+                  THEN SUM(d.gross_margin_amount) / SUM(d.kept_line_total) END AS value,
+             COUNT(*) AS days_in_scope
+      FROM agg_daily_kpis AS d
+      WHERE (:period_start IS NULL OR d.date_key >= :period_start)
+        AND (:period_end IS NULL OR d.date_key <= :period_end)
+
+  - id: gross_margin_rate.monthly
+    breakdown: month
+    title: Gross margin rate by month
+    sources: [v_kpi_gross_margin_monthly]
+    params: [month_from, month_to]
+    key_columns: [month_start]
+    sql: |
+      SELECT g.month_start,
+             g.gross_margin_amount AS numerator,
+             g.kept_line_total AS denominator,
+             g.gross_margin_rate AS value,
+             g.is_refund_mature
+      FROM v_kpi_gross_margin_monthly AS g
+      WHERE (:month_from IS NULL OR g.month_start >= :month_from)
+        AND (:month_to IS NULL OR g.month_start <= :month_to)
+      ORDER BY g.month_start
+
+  - id: gross_margin_rate.by_top_category
+    breakdown: top_category
+    title: Gross margin rate by top-level category
+    sources: [fct_order_items, dim_product]
+    params: [period_start, period_end, top_category, seller_id]
+    key_columns: [top_category]
+    sql: |
+      SELECT p.top_category_name AS top_category,
+             COALESCE(SUM(i.line_total - i.cogs_amount) FILTER (WHERE i.is_kept_line), 0) AS numerator,
+             COALESCE(SUM(i.line_total) FILTER (WHERE i.is_kept_line), 0) AS denominator,
+             CASE WHEN COALESCE(SUM(i.line_total) FILTER (WHERE i.is_kept_line), 0) <> 0
+                  THEN SUM(i.line_total - i.cogs_amount) FILTER (WHERE i.is_kept_line)
+                       / SUM(i.line_total) FILTER (WHERE i.is_kept_line) END AS value,
+             COUNT(*) FILTER (WHERE i.is_kept_line) AS kept_lines
+      FROM fct_order_items AS i
+      JOIN dim_product AS p ON p.product_id = i.product_id
+      WHERE (:period_start IS NULL OR i.order_date >= :period_start)
+        AND (:period_end IS NULL OR i.order_date <= :period_end)
+        AND (:top_category IS NULL OR p.top_category_name = :top_category)
+        AND (:seller_id IS NULL OR i.seller_id = :seller_id)
+      GROUP BY p.top_category_name
+      ORDER BY value DESC NULLS LAST, top_category
+
+  - id: gross_margin_rate.by_seller
+    breakdown: seller
+    title: Sellers ranked by gross margin rate (at least min_population kept lines)
+    sources: [fct_order_items, dim_product, dim_seller]
+    params: [period_start, period_end, top_category, limit, sort, min_population]
+    key_columns: [seller_id]
+    sql: |
+      SELECT i.seller_id,
+             s.seller_name,
+             SUM(i.line_total - i.cogs_amount) FILTER (WHERE i.is_kept_line) AS numerator,
+             SUM(i.line_total) FILTER (WHERE i.is_kept_line) AS denominator,
+             SUM(i.line_total - i.cogs_amount) FILTER (WHERE i.is_kept_line)
+                 / SUM(i.line_total) FILTER (WHERE i.is_kept_line) AS value,
+             COUNT(*) FILTER (WHERE i.is_kept_line) AS kept_lines,
+             COUNT(*) OVER () AS sellers_in_scope
+      FROM fct_order_items AS i
+      JOIN dim_product AS p ON p.product_id = i.product_id
+      JOIN dim_seller AS s ON s.seller_id = i.seller_id
+      WHERE (:period_start IS NULL OR i.order_date >= :period_start)
+        AND (:period_end IS NULL OR i.order_date <= :period_end)
+        AND (:top_category IS NULL OR p.top_category_name = :top_category)
+      GROUP BY i.seller_id, s.seller_name
+      HAVING COUNT(*) FILTER (WHERE i.is_kept_line) >= :min_population
+         AND SUM(i.line_total) FILTER (WHERE i.is_kept_line) <> 0
+      ORDER BY CASE WHEN :sort = 'lowest'
+                    THEN SUM(i.line_total - i.cogs_amount) FILTER (WHERE i.is_kept_line)
+                         / SUM(i.line_total) FILTER (WHERE i.is_kept_line)
+                    ELSE -(SUM(i.line_total - i.cogs_amount) FILTER (WHERE i.is_kept_line)
+                         / SUM(i.line_total) FILTER (WHERE i.is_kept_line)) END, i.seller_id
+      LIMIT :limit

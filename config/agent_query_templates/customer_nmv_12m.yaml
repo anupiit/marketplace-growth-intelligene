@@ -1,0 +1,36 @@
+# Historical 12-month customer value query templates (Phase 7C).
+# Definition: config/kpi_definitions.yaml#customer_nmv_12m. Reads the approved v_kpi_customer_nmv_12m
+# only: the period filter selects acquisition cohorts; only cohorts at least 12 months old are present.
+kpi: customer_nmv_12m
+templates:
+  - id: customer_nmv_12m.total
+    breakdown: total
+    title: 12-month customer NMV, pooled over eligible customers of the selected cohorts
+    sources: [v_kpi_customer_nmv_12m]
+    params: [cohort_from, cohort_to]
+    key_columns: []
+    sql: |
+      SELECT COALESCE(SUM(v.nmv_12m_total), 0) AS numerator,
+             COALESCE(SUM(v.eligible_customers), 0) AS denominator,
+             CASE WHEN SUM(v.eligible_customers) > 0
+                  THEN SUM(v.nmv_12m_total) / SUM(v.eligible_customers) END AS value,
+             COUNT(*) AS cohorts_eligible
+      FROM v_kpi_customer_nmv_12m AS v
+      WHERE (:cohort_from IS NULL OR v.cohort_month >= :cohort_from)
+        AND (:cohort_to IS NULL OR v.cohort_month <= :cohort_to)
+
+  - id: customer_nmv_12m.by_cohort
+    breakdown: cohort
+    title: 12-month customer NMV by acquisition cohort
+    sources: [v_kpi_customer_nmv_12m]
+    params: [cohort_from, cohort_to]
+    key_columns: [cohort_month]
+    sql: |
+      SELECT v.cohort_month,
+             v.nmv_12m_total AS numerator,
+             v.eligible_customers AS denominator,
+             v.customer_nmv_12m AS value
+      FROM v_kpi_customer_nmv_12m AS v
+      WHERE (:cohort_from IS NULL OR v.cohort_month >= :cohort_from)
+        AND (:cohort_to IS NULL OR v.cohort_month <= :cohort_to)
+      ORDER BY v.cohort_month

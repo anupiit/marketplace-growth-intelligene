@@ -1,4 +1,5 @@
-"""Least-privilege roles: mgip_bi and mgip_agent can read mart only and can never write."""
+"""Least-privilege roles: mgip_bi reads all of mart, mgip_agent only its allowlist (Phase 7B);
+neither can ever write or reach core/ops."""
 
 from __future__ import annotations
 
@@ -56,15 +57,24 @@ def test_consumers_cannot_touch_core_ops_or_write(
     assert denied(engine, sql), f"{role} was allowed: {sql}"
 
 
-@pytest.mark.parametrize("role", ["bi", "agent"])
-def test_consumers_can_read_mart_but_not_write_it(
-    role: str, mart_probe: str, request: pytest.FixtureRequest
+def test_bi_reads_new_mart_objects_but_cannot_write_them(
+    bi_engine: Engine, mart_probe: str
 ) -> None:
-    engine: Engine = request.getfixturevalue(f"{role}_engine")
-    with engine.connect() as conn:
+    """mgip_bi keeps its Phase 1 default privileges: every new mart object is readable."""
+    with bi_engine.connect() as conn:
         assert conn.execute(text(f"SELECT x FROM {mart_probe}")).scalar_one() == 1
-    assert denied(engine, f"INSERT INTO {mart_probe} VALUES (2)")
-    assert denied(engine, f"DROP TABLE {mart_probe}")
+    assert denied(bi_engine, f"INSERT INTO {mart_probe} VALUES (2)")
+    assert denied(bi_engine, f"DROP TABLE {mart_probe}")
+
+
+def test_agent_cannot_read_or_write_unlisted_new_mart_objects(
+    agent_engine: Engine, mart_probe: str
+) -> None:
+    """Phase 7B: no default privileges for mgip_agent; a new mart object is denied until it is
+    allowlisted (config/agent_allowlist.yaml) and re-granted by the transform."""
+    assert denied(agent_engine, f"SELECT x FROM {mart_probe}")
+    assert denied(agent_engine, f"INSERT INTO {mart_probe} VALUES (2)")
+    assert denied(agent_engine, f"DROP TABLE {mart_probe}")
 
 
 def test_agent_session_settings(agent_engine: Engine) -> None:

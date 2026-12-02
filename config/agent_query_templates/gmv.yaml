@@ -1,0 +1,82 @@
+# GMV query templates (Phase 7C). Definition: config/kpi_definitions.yaml#gmv (never redefined here).
+# Sums of approved additive components: agg_daily_kpis.gmv (order date), v_kpi_value_monthly.gmv,
+# fct_order_items.gross_value (one row per order line; a line has exactly one product and one seller, so
+# category and seller splits add up to the total without fan-out).
+kpi: gmv
+templates:
+  - id: gmv.total
+    breakdown: total
+    title: GMV for a period (order date)
+    sources: [agg_daily_kpis]
+    params: [period_start, period_end]
+    key_columns: []
+    sql: |
+      SELECT COALESCE(SUM(d.gmv), 0) AS numerator,
+             CAST(NULL AS DECIMAL) AS denominator,
+             COALESCE(SUM(d.gmv), 0) AS value,
+             COUNT(*) AS days_in_scope
+      FROM agg_daily_kpis AS d
+      WHERE (:period_start IS NULL OR d.date_key >= :period_start)
+        AND (:period_end IS NULL OR d.date_key <= :period_end)
+
+  - id: gmv.monthly
+    breakdown: month
+    title: GMV by month
+    sources: [v_kpi_value_monthly]
+    params: [month_from, month_to]
+    key_columns: [month_start]
+    sql: |
+      SELECT m.month_start,
+             m.gmv AS numerator,
+             CAST(NULL AS DECIMAL) AS denominator,
+             m.gmv AS value,
+             m.is_refund_mature
+      FROM v_kpi_value_monthly AS m
+      WHERE (:month_from IS NULL OR m.month_start >= :month_from)
+        AND (:month_to IS NULL OR m.month_start <= :month_to)
+      ORDER BY m.month_start
+
+  - id: gmv.by_top_category
+    breakdown: top_category
+    title: GMV by top-level category
+    sources: [fct_order_items, dim_product]
+    params: [period_start, period_end, top_category, seller_id]
+    key_columns: [top_category]
+    sql: |
+      SELECT p.top_category_name AS top_category,
+             COALESCE(SUM(i.gross_value), 0) AS numerator,
+             CAST(NULL AS DECIMAL) AS denominator,
+             COALESCE(SUM(i.gross_value), 0) AS value,
+             COUNT(*) AS order_lines
+      FROM fct_order_items AS i
+      JOIN dim_product AS p ON p.product_id = i.product_id
+      WHERE (:period_start IS NULL OR i.order_date >= :period_start)
+        AND (:period_end IS NULL OR i.order_date <= :period_end)
+        AND (:top_category IS NULL OR p.top_category_name = :top_category)
+        AND (:seller_id IS NULL OR i.seller_id = :seller_id)
+      GROUP BY p.top_category_name
+      ORDER BY value DESC, top_category
+
+  - id: gmv.by_seller
+    breakdown: seller
+    title: Sellers ranked by GMV
+    sources: [fct_order_items, dim_product, dim_seller]
+    params: [period_start, period_end, top_category, limit, sort]
+    key_columns: [seller_id]
+    sql: |
+      SELECT i.seller_id,
+             s.seller_name,
+             COALESCE(SUM(i.gross_value), 0) AS numerator,
+             CAST(NULL AS DECIMAL) AS denominator,
+             COALESCE(SUM(i.gross_value), 0) AS value,
+             COUNT(*) AS order_lines,
+             COUNT(*) OVER () AS sellers_in_scope
+      FROM fct_order_items AS i
+      JOIN dim_product AS p ON p.product_id = i.product_id
+      JOIN dim_seller AS s ON s.seller_id = i.seller_id
+      WHERE (:period_start IS NULL OR i.order_date >= :period_start)
+        AND (:period_end IS NULL OR i.order_date <= :period_end)
+        AND (:top_category IS NULL OR p.top_category_name = :top_category)
+      GROUP BY i.seller_id, s.seller_name
+      ORDER BY CASE WHEN :sort = 'lowest' THEN SUM(i.gross_value) ELSE -SUM(i.gross_value) END, i.seller_id
+      LIMIT :limit

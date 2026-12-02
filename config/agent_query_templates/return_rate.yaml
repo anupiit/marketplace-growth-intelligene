@@ -1,0 +1,88 @@
+# Item return rate query templates (Phase 7C). Definition: config/kpi_definitions.yaml#return_rate.
+# Ratio of the approved line components: lines with a non-rejected return request / return-mature lines
+# (fct_order_items.is_return_mature, has_return_request, as agg_daily_kpis and v_kpi_return_rate_monthly).
+# Line grain: category and seller splits are additive.
+kpi: return_rate
+templates:
+  - id: return_rate.total
+    breakdown: total
+    title: Item return rate for a period (order date, return-mature lines)
+    sources: [agg_daily_kpis]
+    params: [period_start, period_end]
+    key_columns: []
+    sql: |
+      SELECT COALESCE(SUM(d.returned_lines), 0) AS numerator,
+             COALESCE(SUM(d.return_eligible_lines), 0) AS denominator,
+             CASE WHEN SUM(d.return_eligible_lines) > 0
+                  THEN CAST(SUM(d.returned_lines) AS DECIMAL) / SUM(d.return_eligible_lines) END AS value,
+             COUNT(*) AS days_in_scope
+      FROM agg_daily_kpis AS d
+      WHERE (:period_start IS NULL OR d.date_key >= :period_start)
+        AND (:period_end IS NULL OR d.date_key <= :period_end)
+
+  - id: return_rate.monthly
+    breakdown: month
+    title: Item return rate by month
+    sources: [v_kpi_return_rate_monthly]
+    params: [month_from, month_to]
+    key_columns: [month_start]
+    sql: |
+      SELECT r.month_start,
+             r.returned_lines AS numerator,
+             r.return_eligible_lines AS denominator,
+             r.return_rate AS value
+      FROM v_kpi_return_rate_monthly AS r
+      WHERE (:month_from IS NULL OR r.month_start >= :month_from)
+        AND (:month_to IS NULL OR r.month_start <= :month_to)
+      ORDER BY r.month_start
+
+  - id: return_rate.by_top_category
+    breakdown: top_category
+    title: Item return rate by top-level category
+    sources: [fct_order_items, dim_product]
+    params: [period_start, period_end, top_category, seller_id]
+    key_columns: [top_category]
+    sql: |
+      SELECT p.top_category_name AS top_category,
+             COUNT(*) FILTER (WHERE i.is_return_mature AND i.has_return_request) AS numerator,
+             COUNT(*) FILTER (WHERE i.is_return_mature) AS denominator,
+             CASE WHEN COUNT(*) FILTER (WHERE i.is_return_mature) > 0
+                  THEN CAST(COUNT(*) FILTER (WHERE i.is_return_mature AND i.has_return_request) AS DECIMAL)
+                       / COUNT(*) FILTER (WHERE i.is_return_mature) END AS value
+      FROM fct_order_items AS i
+      JOIN dim_product AS p ON p.product_id = i.product_id
+      WHERE (:period_start IS NULL OR i.order_date >= :period_start)
+        AND (:period_end IS NULL OR i.order_date <= :period_end)
+        AND (:top_category IS NULL OR p.top_category_name = :top_category)
+        AND (:seller_id IS NULL OR i.seller_id = :seller_id)
+      GROUP BY p.top_category_name
+      ORDER BY value DESC NULLS LAST, top_category
+
+  - id: return_rate.by_seller
+    breakdown: seller
+    title: Sellers ranked by item return rate (at least min_population return-mature lines)
+    sources: [fct_order_items, dim_product, dim_seller]
+    params: [period_start, period_end, top_category, limit, sort, min_population]
+    key_columns: [seller_id]
+    sql: |
+      SELECT i.seller_id,
+             s.seller_name,
+             COUNT(*) FILTER (WHERE i.is_return_mature AND i.has_return_request) AS numerator,
+             COUNT(*) FILTER (WHERE i.is_return_mature) AS denominator,
+             CAST(COUNT(*) FILTER (WHERE i.is_return_mature AND i.has_return_request) AS DECIMAL)
+                 / COUNT(*) FILTER (WHERE i.is_return_mature) AS value,
+             COUNT(*) OVER () AS sellers_in_scope
+      FROM fct_order_items AS i
+      JOIN dim_product AS p ON p.product_id = i.product_id
+      JOIN dim_seller AS s ON s.seller_id = i.seller_id
+      WHERE (:period_start IS NULL OR i.order_date >= :period_start)
+        AND (:period_end IS NULL OR i.order_date <= :period_end)
+        AND (:top_category IS NULL OR p.top_category_name = :top_category)
+      GROUP BY i.seller_id, s.seller_name
+      HAVING COUNT(*) FILTER (WHERE i.is_return_mature) >= :min_population
+      ORDER BY CASE WHEN :sort = 'lowest'
+                    THEN CAST(COUNT(*) FILTER (WHERE i.is_return_mature AND i.has_return_request) AS DECIMAL)
+                         / COUNT(*) FILTER (WHERE i.is_return_mature)
+                    ELSE -(CAST(COUNT(*) FILTER (WHERE i.is_return_mature AND i.has_return_request) AS DECIMAL)
+                         / COUNT(*) FILTER (WHERE i.is_return_mature)) END, i.seller_id
+      LIMIT :limit

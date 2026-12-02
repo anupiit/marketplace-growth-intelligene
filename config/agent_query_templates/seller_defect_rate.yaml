@@ -1,0 +1,74 @@
+# Seller defect rate query templates (Phase 7C). Definition: config/kpi_definitions.yaml#seller_defect_rate.
+# Reads the approved point-in-time rule tiers (v_kpi_seller_defect_rate = seller_risk_rule_tiers) only.
+# Pooled platform rate = SUM(defect_lines) / SUM(lines) over sellers with sufficient data (tier other than
+# insufficient_data), exactly as v_kpi_summary. Sellers below the 20-line minimum have no rate and are
+# never ranked. The default snapshot is the data-end snapshot (agent_dataset_info.snapshot_date).
+kpi: seller_defect_rate
+templates:
+  - id: seller_defect_rate.total
+    breakdown: total
+    title: Pooled seller defect rate at one snapshot
+    sources: [v_kpi_seller_defect_rate, agent_dataset_info]
+    params: [snapshot_date]
+    key_columns: []
+    sql: |
+      SELECT t.snapshot_date,
+             MIN(t.window_start) AS window_start,
+             MAX(t.window_end) AS window_end,
+             COALESCE(SUM(t.defect_lines) FILTER (WHERE t.risk_tier <> 'insufficient_data'), 0) AS numerator,
+             COALESCE(SUM(t.lines) FILTER (WHERE t.risk_tier <> 'insufficient_data'), 0) AS denominator,
+             CASE WHEN SUM(t.lines) FILTER (WHERE t.risk_tier <> 'insufficient_data') > 0
+                  THEN CAST(SUM(t.defect_lines) FILTER (WHERE t.risk_tier <> 'insufficient_data') AS DECIMAL)
+                       / SUM(t.lines) FILTER (WHERE t.risk_tier <> 'insufficient_data') END AS value,
+             COUNT(*) FILTER (WHERE t.risk_tier <> 'insufficient_data') AS sellers_rated,
+             COUNT(*) FILTER (WHERE t.risk_tier = 'insufficient_data') AS sellers_insufficient_data
+      FROM v_kpi_seller_defect_rate AS t
+      WHERE t.snapshot_date = COALESCE(:snapshot_date, (SELECT i.snapshot_date FROM agent_dataset_info AS i))
+      GROUP BY t.snapshot_date
+
+  - id: seller_defect_rate.trend
+    breakdown: snapshot
+    title: Pooled seller defect rate per monthly snapshot
+    sources: [v_kpi_seller_defect_rate]
+    params: [snapshot_from, snapshot_to]
+    key_columns: [snapshot_date]
+    sql: |
+      SELECT t.snapshot_date,
+             COALESCE(SUM(t.defect_lines) FILTER (WHERE t.risk_tier <> 'insufficient_data'), 0) AS numerator,
+             COALESCE(SUM(t.lines) FILTER (WHERE t.risk_tier <> 'insufficient_data'), 0) AS denominator,
+             CASE WHEN SUM(t.lines) FILTER (WHERE t.risk_tier <> 'insufficient_data') > 0
+                  THEN CAST(SUM(t.defect_lines) FILTER (WHERE t.risk_tier <> 'insufficient_data') AS DECIMAL)
+                       / SUM(t.lines) FILTER (WHERE t.risk_tier <> 'insufficient_data') END AS value,
+             COUNT(*) FILTER (WHERE t.risk_tier <> 'insufficient_data') AS sellers_rated,
+             COUNT(*) FILTER (WHERE t.risk_tier = 'insufficient_data') AS sellers_insufficient_data
+      FROM v_kpi_seller_defect_rate AS t
+      WHERE (:snapshot_from IS NULL OR t.snapshot_date >= :snapshot_from)
+        AND (:snapshot_to IS NULL OR t.snapshot_date <= :snapshot_to)
+      GROUP BY t.snapshot_date
+      ORDER BY t.snapshot_date
+
+  - id: seller_defect_rate.by_seller
+    breakdown: seller
+    title: Sellers ranked by defect rate at one snapshot (sellers with sufficient data)
+    sources: [v_kpi_seller_defect_rate, dim_seller, agent_dataset_info]
+    params: [snapshot_date, seller_id, limit, sort]
+    key_columns: [seller_id]
+    sql: |
+      SELECT t.seller_id,
+             d.seller_name,
+             t.snapshot_date,
+             t.defect_lines AS numerator,
+             t.lines AS denominator,
+             t.seller_defect_rate AS value,
+             t.risk_tier,
+             t.window_start,
+             t.window_end,
+             COUNT(*) OVER () AS sellers_in_scope
+      FROM v_kpi_seller_defect_rate AS t
+      JOIN dim_seller AS d ON d.seller_id = t.seller_id
+      WHERE t.snapshot_date = COALESCE(:snapshot_date, (SELECT i.snapshot_date FROM agent_dataset_info AS i))
+        AND (:seller_id IS NULL OR t.seller_id = :seller_id)
+        AND (:seller_id IS NOT NULL OR t.seller_defect_rate IS NOT NULL)
+      ORDER BY CASE WHEN :sort = 'lowest' THEN t.seller_defect_rate ELSE -t.seller_defect_rate END NULLS LAST,
+               t.seller_id
+      LIMIT :limit

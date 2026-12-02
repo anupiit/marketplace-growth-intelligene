@@ -1,0 +1,38 @@
+# 90-day repeat purchase rate query templates (Phase 7C).
+# Definition: config/kpi_definitions.yaml#repeat_purchase_rate_90d. Reads the approved cohort view
+# v_kpi_repeat_purchase_90d only; the period filter selects ACQUISITION COHORTS (first-order month).
+# Cohorts with no eligible customers (less than 90 days observed) have a NULL rate: censored, not 0.
+kpi: repeat_purchase_rate_90d
+templates:
+  - id: repeat_purchase_rate_90d.total
+    breakdown: total
+    title: 90-day repeat purchase rate, pooled over eligible customers of the selected cohorts
+    sources: [v_kpi_repeat_purchase_90d]
+    params: [cohort_from, cohort_to]
+    key_columns: []
+    sql: |
+      SELECT COALESCE(SUM(r.repeat_customers), 0) AS numerator,
+             COALESCE(SUM(r.eligible_customers), 0) AS denominator,
+             CASE WHEN SUM(r.eligible_customers) > 0
+                  THEN CAST(SUM(r.repeat_customers) AS DECIMAL) / SUM(r.eligible_customers) END AS value,
+             COUNT(*) FILTER (WHERE r.eligible_customers > 0) AS cohorts_observable,
+             COUNT(*) FILTER (WHERE r.eligible_customers = 0) AS cohorts_not_yet_observable
+      FROM v_kpi_repeat_purchase_90d AS r
+      WHERE (:cohort_from IS NULL OR r.cohort_month >= :cohort_from)
+        AND (:cohort_to IS NULL OR r.cohort_month <= :cohort_to)
+
+  - id: repeat_purchase_rate_90d.by_cohort
+    breakdown: cohort
+    title: 90-day repeat purchase rate by acquisition cohort
+    sources: [v_kpi_repeat_purchase_90d]
+    params: [cohort_from, cohort_to]
+    key_columns: [cohort_month]
+    sql: |
+      SELECT r.cohort_month,
+             r.repeat_customers AS numerator,
+             r.eligible_customers AS denominator,
+             r.repeat_purchase_rate_90d AS value
+      FROM v_kpi_repeat_purchase_90d AS r
+      WHERE (:cohort_from IS NULL OR r.cohort_month >= :cohort_from)
+        AND (:cohort_to IS NULL OR r.cohort_month <= :cohort_to)
+      ORDER BY r.cohort_month

@@ -1,0 +1,512 @@
+# AI Business Analyst (Phase 7C): business semantic catalog.
+#
+# This file ADDS analyst context to the approved KPI catalog; it never redefines a KPI.
+# The definition of every KPI (business meaning, formula, numerator, denominator, unit, grain,
+# period date, NULL handling, edge cases) is read from config/kpi_definitions.yaml at load time
+# (mgip.agent.semantic.catalog). The loader rejects this file if it carries any of those fields.
+# Source views, breakdowns and filters per KPI come from config/agent_query_templates/ (one place).
+#
+# Validated by mgip.agent.semantic.catalog: exactly the 17 approved KPIs, unique aliases, every
+# referenced concept / time basis / breakdown exists, formats match the KPI unit, time bases match
+# the KPI period date. Rendered to docs/AGENT_SEMANTIC_LAYER.md (a test keeps the two in sync).
+
+version: 1
+kpi_catalog_version: 2          # must equal config/kpi_definitions.yaml `version`
+
+synthetic_data_disclaimer: >-
+  All MGIP data is synthetic, generated for a portfolio project. It describes no real marketplace,
+  customer or seller. Patterns in it come from the generator's assumptions and must not be presented
+  as real-world findings, benchmarks or forecasts.
+
+# How a period filter is interpreted for each KPI (matches the KPI's period_date).
+time_bases:
+  order_date:
+    period_date: orders.order_ts
+    description: >-
+      UTC calendar date the order was placed (all statuses). Refunds and returns are assigned to the
+      original order date, not the date they happened.
+  session_date:
+    period_date: sessions.session_start_ts
+    description: >-
+      UTC date the session started. A session that starts before midnight and converts after it counts
+      on its start day.
+  promised_date:
+    period_date: shipments.promised_delivery_date
+    description: >-
+      The shipment's promised delivery date. Only due shipments count (delivered, or the promise has
+      passed by the data-end snapshot). The full history includes promise dates after the snapshot for
+      shipments already delivered early, which is why the monthly series has one month more.
+  delivered_date:
+    period_date: shipments.delivered_ts
+    description: UTC date the shipment was delivered. Undelivered shipments are excluded.
+  cohort_month:
+    period_date: dim_customer.first_order_ts
+    description: >-
+      Month of the customer's first non-cancelled order. A period filter selects acquisition cohorts,
+      not order dates.
+  rule_snapshot:
+    period_date: orders.order_ts
+    description: >-
+      Monthly snapshot date T (first of the month, 00:00 UTC). The approved rate covers a 90-day window
+      that ends 30 days (return_window_days) before T, so returns and reviews are mature, counting only
+      events observed before T (window_start / window_end are returned). The default is the data-end
+      snapshot.
+
+# Breakdown vocabulary used by the query templates.
+breakdowns:
+  total: One value for the selected period (or the full history when no period is given).
+  month: One row per calendar month, from the approved monthly KPI view.
+  top_category: One row per top-level product category (order lines join exactly one product).
+  seller: Ranked sellers (top or bottom N). Rates require a minimum population.
+  order_status: One row per order status.
+  cancellation_reason: One row per cancellation reason, as its contribution to the cancellation rate.
+  carrier: One row per carrier.
+  shipping_method: One row per shipping method.
+  session_dimension: One row per value of ONE session dimension (channel, device type, landing page type or visitor type).
+  session_dimension_month: One row per month and value of ONE session dimension.
+  cohort: One row per acquisition cohort month.
+  months_since_first_order: Retention curve, pooled over fully observed cohorts, one row per month N.
+  snapshot: One row per monthly rule snapshot.
+
+# --------------------------------------------------------------------------------------------
+# Business concepts. `mandatory_caveat` is attached to every result of the listed KPIs.
+# --------------------------------------------------------------------------------------------
+concepts:
+  - id: gmv_nmv_net_revenue
+    title: GMV vs NMV vs platform net revenue
+    explanation: >-
+      GMV is demand: list-price value of everything ordered, including cancelled orders and returned
+      items. NMV is what customers kept and paid for: line totals after discounts, for non-cancelled
+      orders, minus completed refunds; it is the seller-side sales figure. Platform net revenue is the
+      marketplace's own income: commission on NMV. They are three different numbers and must never be
+      used interchangeably. Take rate = net revenue / NMV.
+    mandatory_caveat: >-
+      GMV (demand, before cancellations and refunds), NMV (kept sales) and platform net revenue
+      (commission on NMV) are different measures.
+    applies_to: [gmv, nmv, net_revenue, take_rate, customer_nmv_12m]
+
+  - id: rule_tier_vs_ml_probability
+    title: Rule-based seller risk tier vs ML probability
+    explanation: >-
+      The seller risk tier (low / medium / high / insufficient_data) is the APPROVED, rule-based
+      classification of observed performance over a trailing window (seller_risk_rule_tiers). The ML
+      probability is a model ESTIMATE that a low/medium seller enters 'high' within the next three
+      monthly snapshots. A probability is a risk estimate, not a guarantee and not an observed outcome,
+      and it is shown only for the model population. Never present one as the other.
+    mandatory_caveat: >-
+      Risk tiers are observed, rule-based classifications; ML probabilities are estimates, not outcomes.
+    applies_to: [seller_defect_rate]
+
+  - id: observed_vs_forward_churn
+    title: Observed churn state vs forward churn outcome
+    explanation: >-
+      Observed churn state at a date T describes the past: a buyer with no purchase for more than 180
+      days (and tenure of at least 180 days) is observed_churned at T, and the state is reversible
+      (the buyer can reactivate). A forward churn outcome describes what happened AFTER T, in the window
+      [T, T + 180 days), and exists only when that window is fully observed. No churn model is trained.
+    mandatory_caveat: >-
+      Observed churn describes the past at a date; forward churn outcomes exist only for fully observed
+      windows.
+    applies_to: [repeat_purchase_rate_90d, cohort_retention_rate]
+
+  - id: restated_vs_point_in_time
+    title: Data-end-restated activity vs historical point-in-time data
+    explanation: >-
+      Some customer figures are computed with everything known at the data end (for example monthly
+      activity statuses, the customer profile, cohort tables, and the KPIs bucketed by order date, which
+      absorb refunds that happened later). Point-in-time figures (customer as-of snapshots, seller rule
+      tiers) only use events observed before each snapshot. A restated history can differ from what was
+      visible at the time, and the two must not be mixed in one comparison.
+    mandatory_caveat: >-
+      Values are restated with data known at the data end, unless the template says it is point-in-time.
+    applies_to: [nmv, net_revenue, take_rate, return_rate, cohort_retention_rate, customer_nmv_12m,
+                 repeat_purchase_rate_90d]
+
+  - id: censored_vs_zero_retention
+    title: Censored cohort retention vs zero retention
+    explanation: >-
+      A cohort cell whose month (cohort_month + N) is not yet fully observed has NO retention value
+      (NULL, censored); it is not 0 %. Pooled retention uses fully observed cells only. Likewise, recent
+      cohorts are not eligible for the 90-day repeat rate or the 12-month value until their observation
+      period has passed.
+    mandatory_caveat: >-
+      Censored (not yet observable) cohort cells are shown as no value, never as zero.
+    applies_to: [cohort_retention_rate, repeat_purchase_rate_90d, customer_nmv_12m]
+
+  - id: blank_vs_zero
+    title: Blank (NULL) metrics vs zero metrics
+    explanation: >-
+      A NULL (blank) ratio or average means there was no population to measure (denominator 0, an
+      unobserved period, a suppressed cell or a seller below the volume minimum). A zero means the event
+      was measured and did not happen. Sums and counts of an empty period are 0. Never report a NULL as 0
+      or a 0 as missing data.
+    mandatory_caveat: A blank value means 'not measurable'; it is not zero.
+    applies_to: all
+
+  - id: seller_min_20_lines
+    title: The 20-line seller minimum
+    explanation: >-
+      A seller-level rate is NULL ('insufficient data') when the seller has fewer than 20 order lines in
+      the window (min_seller_lines_for_rate). Such sellers have tier insufficient_data, are excluded from
+      the pooled seller defect rate, and are not ranked by rate. Seller rankings of other rates in the
+      analyst apply the same 20-line minimum by default (the user may raise it, never lower it).
+    mandatory_caveat: >-
+      Sellers with fewer than 20 order lines in the window have no rate and are not ranked.
+    applies_to: [seller_defect_rate]
+
+  - id: session_attribution_limits
+    title: Session attribution and anonymous sessions
+    explanation: >-
+      Conversion uses the checkout-session model: an order is credited to the session in which checkout
+      happened, within a 30-minute window and (for identified sessions) for the same customer. There is
+      no multi-touch credit. Anonymous sessions count in the denominator; their browsing is linked only
+      if checkout happens in the same session, so the conversion rate is a lower bound. Bot sessions are
+      excluded. Orders without a valid session link still count in every order KPI. Session metrics
+      cannot be split by seller or product category.
+    mandatory_caveat: >-
+      Conversion is last-session (checkout) attribution; anonymous browsing is linked only at checkout, so
+      the rate is a lower bound.
+    applies_to: [session_conversion_rate, cart_abandonment_rate]
+
+  - id: multi_seller_grain
+    title: Multi-seller orders and aggregation grain
+    explanation: >-
+      One order can contain lines from several sellers; each seller ships separately. Order-grain KPIs
+      (orders, AOV, cancellation rate) count an order once and cannot be split by seller or category
+      without double counting or redefining them. Line-grain KPIs (GMV, NMV, net revenue, margin, return
+      rate) are additive across sellers and categories because each line has exactly one seller and one
+      product. Shipment-grain KPIs (on-time rate, delivery days) are per seller shipment.
+    mandatory_caveat: >-
+      Values are computed at the KPI's own grain; order-level KPIs are never split by seller or category.
+    applies_to: [order_count, aov, cancellation_rate, gmv, nmv, net_revenue, take_rate, gross_margin_rate,
+                 return_rate, on_time_delivery_rate, avg_delivery_days]
+
+  - id: recent_period_immaturity
+    title: Recent periods are not final
+    explanation: >-
+      Refunds are assigned to the order's period and can arrive up to 30 days after delivery, so NMV, net
+      revenue and take rate of the latest month can still fall. Return rate uses only lines delivered at
+      least 30 days before the data end. Monthly views flag refund maturity (is_refund_mature).
+    mandatory_caveat: The most recent month may still change as refunds and returns arrive.
+    applies_to: [nmv, net_revenue, take_rate, gross_margin_rate, return_rate]
+
+  - id: synthetic_data
+    title: Synthetic data limitations
+    explanation: >-
+      Every dataset in MGIP is synthetic. Trends, seasonality, category mixes, seller behaviour and model
+      results reflect generator assumptions, not a real marketplace. Results can describe the dataset, but
+      must not be presented as real market findings, industry benchmarks or forecasts.
+    mandatory_caveat: >-
+      Synthetic data: results describe the generated dataset, not a real marketplace.
+    applies_to: all
+
+# --------------------------------------------------------------------------------------------
+# Combinations the analyst must refuse, with the reason it gives. Applies to breakdowns and filters.
+# --------------------------------------------------------------------------------------------
+unsupported:
+  - kpis: [order_count, aov, cancellation_rate]
+    dimensions: [top_category, seller_id]
+    reason: >-
+      This is an order-level KPI. Many orders contain several sellers and categories, so splitting it
+      by seller or category would double count orders or change the approved definition. Use a
+      line-level KPI (GMV, NMV, net revenue) for seller or category splits, or seller_defect_rate for
+      seller-attributable cancellations.
+  - kpis: [session_conversion_rate, cart_abandonment_rate]
+    dimensions: [top_category, seller_id, order_status, payment_method]
+    reason: >-
+      Sessions are not attributable to sellers, categories or order attributes under the approved
+      checkout-session model.
+  - kpis: [session_conversion_rate, cart_abandonment_rate]
+    dimensions: [joint_session_dimensions]
+    reason: >-
+      Session dimensions are reported one at a time, so that no small group of sessions can be singled
+      out.
+  - kpis: [on_time_delivery_rate, avg_delivery_days]
+    dimensions: [top_category]
+    reason: >-
+      A shipment can carry products from several categories, so delivery KPIs are not attributable to a
+      category.
+  - kpis: [repeat_purchase_rate_90d, cohort_retention_rate, customer_nmv_12m]
+    dimensions: [top_category, seller_id, segment, customer]
+    reason: >-
+      Customer KPIs are available by acquisition cohort only. Customer-level rows and identifiers are
+      not available to the analyst.
+  - kpis: [seller_defect_rate]
+    dimensions: [month, top_category]
+    reason: >-
+      The seller defect rate is defined over a trailing 90-day window at each monthly snapshot, not per
+      calendar month, and sellers span categories. Use the snapshot trend.
+  - kpis: [gmv, nmv, net_revenue, take_rate, order_count, aov, gross_margin_rate, cancellation_rate,
+           return_rate]
+    dimensions: [channel, device_type, landing_page_type, visitor_type]
+    reason: >-
+      Orders are linked to sessions only through checkout attribution, which does not cover every order;
+      order KPIs are not split by traffic dimension.
+
+# --------------------------------------------------------------------------------------------
+# Per-KPI analyst context (the definition itself is merged from kpi_definitions.yaml).
+# format.style: currency | percent | integer | number
+# --------------------------------------------------------------------------------------------
+kpis:
+  gmv:
+    aliases: [gmv, gross merchandise value, gross sales, demand, gross order value]
+    format: {style: currency, currency: USD, decimals: 2}
+    time_basis: order_date
+    null_vs_zero: A sum. An empty period returns 0; it is never NULL.
+    minimum_population: None (a sum).
+    limitations:
+      - Includes cancelled orders and returned items, so it overstates realised sales. Pair it with NMV.
+      - At list price before discounts; excludes shipping and tax.
+    concepts: [gmv_nmv_net_revenue, multi_seller_grain, blank_vs_zero, synthetic_data]
+    example_questions:
+      - What was GMV in 2024?
+      - How did GMV develop month by month?
+      - Which top-level category generated the most GMV last year?
+      - Who are the top 10 sellers by GMV?
+
+  nmv:
+    aliases: [nmv, net merchandise value, net sales, kept sales, seller sales]
+    format: {style: currency, currency: USD, decimals: 2}
+    time_basis: order_date
+    null_vs_zero: A sum. An empty period returns 0; it is never NULL.
+    minimum_population: None (a sum).
+    limitations:
+      - Refunds are booked to the order's period, so recent months can still fall.
+      - Excludes shipping and tax.
+    concepts: [gmv_nmv_net_revenue, recent_period_immaturity, restated_vs_point_in_time, multi_seller_grain,
+               blank_vs_zero, synthetic_data]
+    example_questions:
+      - What was NMV in the first half of 2025?
+      - How does NMV compare across top-level categories?
+      - Which sellers had the highest NMV in 2024?
+
+  net_revenue:
+    aliases: [net revenue, platform net revenue, platform revenue, commission revenue, marketplace revenue]
+    format: {style: currency, currency: USD, decimals: 2}
+    time_basis: order_date
+    null_vs_zero: A sum. An empty period returns 0; it is never NULL.
+    minimum_population: None (a sum).
+    limitations:
+      - Platform income (commission on NMV), not seller sales.
+      - Refund reversals land in the order's period, so recent months can still fall.
+    concepts: [gmv_nmv_net_revenue, recent_period_immaturity, restated_vs_point_in_time, multi_seller_grain,
+               blank_vs_zero, synthetic_data]
+    example_questions:
+      - How much net revenue did the platform earn in 2025?
+      - What is platform net revenue by month?
+      - Which category contributes most platform revenue?
+
+  take_rate:
+    aliases: [take rate, commission rate realised, effective commission, platform take]
+    format: {style: percent, decimals: 2}
+    time_basis: order_date
+    null_vs_zero: NULL when NMV is 0 (no kept sales); never reported as 0.
+    minimum_population: Seller rankings require at least 20 order lines per seller (analyst default).
+    limitations:
+      - Mix-driven. Category mix shifts change it even when no commission rate changes.
+    concepts: [gmv_nmv_net_revenue, recent_period_immaturity, restated_vs_point_in_time, multi_seller_grain,
+               blank_vs_zero, synthetic_data]
+    example_questions:
+      - What was the take rate in 2024?
+      - How has the take rate changed month over month?
+      - Which category has the highest take rate?
+
+  order_count:
+    aliases: [orders, order count, orders placed, number of orders, checkouts]
+    format: {style: integer}
+    time_basis: order_date
+    null_vs_zero: A count. An empty period returns 0; it is never NULL.
+    minimum_population: None (a count).
+    limitations:
+      - Includes cancelled orders. Break down by order status for fulfilled demand.
+      - A multi-seller order counts once; order counts are not split by seller or category.
+    concepts: [multi_seller_grain, blank_vs_zero, synthetic_data]
+    example_questions:
+      - How many orders were placed in March 2025?
+      - How many orders are in each status?
+      - What is the monthly order trend?
+
+  aov:
+    aliases: [aov, average order value, basket size, average basket]
+    format: {style: currency, currency: USD, decimals: 2}
+    time_basis: order_date
+    null_vs_zero: NULL when there are no non-cancelled orders.
+    minimum_population: At least one non-cancelled order.
+    limitations:
+      - Before refunds on purpose; pair it with the return rate.
+      - Order-level; not available by seller or category (multi-seller orders).
+      - Mean value, sensitive to large orders.
+    concepts: [multi_seller_grain, blank_vs_zero, synthetic_data]
+    example_questions:
+      - What was the average order value in 2024?
+      - How has AOV changed by month?
+
+  session_conversion_rate:
+    aliases: [conversion rate, session conversion, session conversion rate, cvr, website conversion]
+    format: {style: percent, decimals: 2}
+    time_basis: session_date
+    null_vs_zero: NULL when there are no eligible sessions or the group is suppressed.
+    minimum_population: >-
+      Dimension breakdowns hide a whole month-and-dimension group if any of its values has fewer than 10
+      sessions.
+    limitations:
+      - Lower bound (anonymous browsing is linked only at checkout).
+      - Not attributable to sellers or categories; one session dimension at a time.
+    concepts: [session_attribution_limits, blank_vs_zero, synthetic_data]
+    example_questions:
+      - What was the session conversion rate in 2025?
+      - Which marketing channel converts best?
+      - How does conversion differ between mobile and desktop by month?
+
+  cart_abandonment_rate:
+    aliases: [cart abandonment, cart abandonment rate, abandoned carts, basket abandonment]
+    format: {style: percent, decimals: 1}
+    time_basis: session_date
+    null_vs_zero: NULL when there are no eligible cart sessions or the group is suppressed.
+    minimum_population: >-
+      Dimension breakdowns hide a whole month-and-dimension group if any of its values has fewer than 10
+      sessions.
+    limitations:
+      - Same eligibility and attribution rules as conversion; not attributable to sellers or categories.
+    concepts: [session_attribution_limits, blank_vs_zero, synthetic_data]
+    example_questions:
+      - What share of carts were abandoned last year?
+      - Which device type has the highest cart abandonment?
+
+  repeat_purchase_rate_90d:
+    aliases: [repeat purchase rate, 90 day repeat rate, 90-day repeat purchase, repeat rate, early loyalty]
+    format: {style: percent, decimals: 1}
+    time_basis: cohort_month
+    null_vs_zero: >-
+      NULL for cohorts with no eligible customers (first order less than 90 days before the data end):
+      not yet observable, not zero.
+    minimum_population: Customers whose first order is at least 90 days before the data end.
+    limitations:
+      - By acquisition cohort only; customer-level data is not available.
+    concepts: [censored_vs_zero_retention, observed_vs_forward_churn, restated_vs_point_in_time, blank_vs_zero,
+               synthetic_data]
+    example_questions:
+      - What share of new customers buy again within 90 days?
+      - Which acquisition cohorts had the best 90-day repeat rate?
+
+  cohort_retention_rate:
+    aliases: [cohort retention, retention rate, month n retention, customer retention]
+    format: {style: percent, decimals: 1}
+    time_basis: cohort_month
+    null_vs_zero: Cells whose month is not fully observed are NULL (censored), never 0.
+    minimum_population: Fully observed cohort cells only; month 0 (always 100 %) is excluded.
+    limitations:
+      - By acquisition cohort and month N only.
+      - Pooled retention weights cohorts by size.
+    concepts: [censored_vs_zero_retention, observed_vs_forward_churn, restated_vs_point_in_time, blank_vs_zero,
+               synthetic_data]
+    example_questions:
+      - What is month-1 retention?
+      - What does the retention curve look like over the first 12 months?
+      - How did month-3 retention differ between 2023 and 2024 cohorts?
+
+  customer_nmv_12m:
+    aliases: [customer value, 12 month customer value, 12-month customer nmv, historical clv, clv,
+              customer lifetime value, customer nmv]
+    format: {style: currency, currency: USD, decimals: 2}
+    time_basis: cohort_month
+    null_vs_zero: NULL for cohorts that started less than 12 months before the data end (not eligible).
+    minimum_population: Customers whose first order is at least 12 months before the data end.
+    limitations:
+      - Historical, not predictive. Seller-side value (NMV), not platform revenue.
+    concepts: [gmv_nmv_net_revenue, censored_vs_zero_retention, restated_vs_point_in_time, blank_vs_zero,
+               synthetic_data]
+    example_questions:
+      - What is the average 12-month value of a new customer?
+      - Which cohorts were most valuable in their first year?
+
+  gross_margin_rate:
+    aliases: [gross margin, gross margin rate, seller gross margin, margin rate, merchandise margin]
+    format: {style: percent, decimals: 1}
+    time_basis: order_date
+    null_vs_zero: NULL when no kept line value exists in the period.
+    minimum_population: Seller rankings require at least 20 order lines per seller (analyst default).
+    limitations:
+      - Kept lines only (returned lines excluded); a seller-side margin, not platform profit.
+    concepts: [recent_period_immaturity, multi_seller_grain, blank_vs_zero, synthetic_data]
+    example_questions:
+      - What was the gross margin rate in 2024?
+      - Which category has the lowest margin?
+      - Which sellers have the weakest gross margin?
+
+  cancellation_rate:
+    aliases: [cancellation rate, cancellations, order cancellation rate, cancel rate]
+    format: {style: percent, decimals: 2}
+    time_basis: order_date
+    null_vs_zero: NULL when no orders were placed in the period.
+    minimum_population: At least one placed order.
+    limitations:
+      - Whole-order cancellations only; order-level, not split by seller or category.
+      - The reason breakdown shows each reason's contribution to the overall rate.
+    concepts: [multi_seller_grain, blank_vs_zero, synthetic_data]
+    example_questions:
+      - What was the cancellation rate last quarter?
+      - What are the main cancellation reasons?
+
+  return_rate:
+    aliases: [return rate, item return rate, returns, return share]
+    format: {style: percent, decimals: 1}
+    time_basis: order_date
+    null_vs_zero: NULL when no line in the period is return-mature (delivered at least 30 days before the data end).
+    minimum_population: Seller rankings require at least 20 return-eligible lines per seller (analyst default).
+    limitations:
+      - Return-mature lines only, so the latest weeks are not included.
+    concepts: [recent_period_immaturity, restated_vs_point_in_time, multi_seller_grain, blank_vs_zero,
+               synthetic_data]
+    example_questions:
+      - What is the item return rate?
+      - Which category has the most returns?
+      - Which sellers have the highest return rate?
+
+  on_time_delivery_rate:
+    aliases: [on time delivery, on-time delivery rate, on-time delivery sla, delivery sla, sla,
+              on time rate, otd]
+    format: {style: percent, decimals: 1}
+    time_basis: promised_date
+    null_vs_zero: NULL when no shipment was due in the period.
+    minimum_population: Seller rankings require at least 20 due shipments per seller (analyst default).
+    limitations:
+      - Lost or undelivered overdue shipments count as late.
+      - Not attributable to product categories.
+    concepts: [multi_seller_grain, blank_vs_zero, synthetic_data]
+    example_questions:
+      - What share of shipments arrived on time in 2025?
+      - Which carrier has the best on-time rate?
+      - Which sellers miss the delivery promise most often?
+
+  avg_delivery_days:
+    aliases: [delivery time, average delivery days, avg delivery days, days to deliver, delivery speed]
+    format: {style: number, decimals: 2, suffix: days}
+    time_basis: delivered_date
+    null_vs_zero: NULL when no shipment was delivered in the period.
+    minimum_population: At least one delivered shipment.
+    limitations:
+      - Mean, sensitive to outliers; the monthly view also gives median and p90.
+      - Measured from order placement, not from hand-over to the carrier.
+    concepts: [multi_seller_grain, blank_vs_zero, synthetic_data]
+    example_questions:
+      - How long does delivery take on average?
+      - Is express shipping faster than standard?
+      - How has delivery time changed by month?
+
+  seller_defect_rate:
+    aliases: [seller defect rate, defect rate, seller quality, seller defects]
+    format: {style: percent, decimals: 2}
+    time_basis: rule_snapshot
+    null_vs_zero: >-
+      NULL for a seller with fewer than 20 lines in the window (insufficient data). The pooled rate
+      excludes such sellers.
+    minimum_population: 20 order lines per seller in the trailing 90-day window (approved).
+    limitations:
+      - A trailing-window, point-in-time metric per monthly snapshot, not a calendar-month metric.
+      - The window ends 30 days before the snapshot (return and review maturity), as in the approved risk tiers.
+    concepts: [seller_min_20_lines, rule_tier_vs_ml_probability, blank_vs_zero, synthetic_data]
+    example_questions:
+      - What is the platform-wide seller defect rate now?
+      - Which sellers have the highest defect rate?
+      - How has the seller defect rate developed over the snapshots?

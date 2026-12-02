@@ -14,6 +14,7 @@ import sys
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 
+from mgip.agent.semantic.catalog import load_semantic_layer
 from mgip.config import get_settings, setup_logging
 from mgip.config.settings import DbRole
 from mgip.db import get_engine
@@ -69,6 +70,42 @@ def _check_read_only(role: DbRole) -> bool:
     return False
 
 
+def _check_agent_allowlist() -> bool:
+    """Phase 7B: the agent reads the allowlisted context view but not the run parameters."""
+    with get_engine("app").connect() as conn:
+        built = conn.execute(text("SELECT to_regclass('mart.agent_dataset_info')")).scalar_one()
+    if built is None:
+        log.warning("agent allowlist: mart not built yet (run `mgip transform`); skipped")
+        return True
+    try:
+        with get_engine("agent").connect() as conn:
+            conn.execute(text("SELECT count(*) FROM mart.agent_dataset_info")).scalar_one()
+    except DBAPIError:
+        log.error("agent allowlist FAILED: agent cannot read mart.agent_dataset_info")
+        return False
+    try:
+        with get_engine("agent").connect() as conn:
+            conn.execute(text("SELECT count(*) FROM mart.kpi_params")).scalar_one()
+    except DBAPIError:
+        log.info("agent allowlist OK: allowlisted view readable, mart.kpi_params denied")
+        return True
+    log.error("agent allowlist FAILED: agent can read mart.kpi_params")
+    return False
+
+
+def _check_semantic_layer() -> bool:
+    """Phase 7C: the business catalog and query templates load and agree with the KPI catalog."""
+    try:
+        layer = load_semantic_layer()
+    except ConfigError as exc:
+        log.error("semantic layer FAILED: %s", exc)
+        return False
+    log.info(
+        "semantic layer OK: %d KPIs, %d query templates", len(layer.kpi_ids), len(layer.templates)
+    )
+    return True
+
+
 def run() -> bool:
     settings = get_settings()
     log.info(
@@ -83,7 +120,13 @@ def run() -> bool:
     roles: tuple[DbRole, ...] = ("app", "bi", "agent")
     if not all([_check_connect(r) for r in roles]):
         return False
-    results = [_check_schemas(), _check_read_only("bi"), _check_read_only("agent")]
+    results = [
+        _check_schemas(),
+        _check_read_only("bi"),
+        _check_read_only("agent"),
+        _check_agent_allowlist(),
+        _check_semantic_layer(),
+    ]
     try:
         settings.require_llm_credentials()
         log.info("llm credentials OK for provider=%s", settings.llm_provider)

@@ -1,0 +1,77 @@
+# Average delivery time query templates (Phase 7C). Definition: config/kpi_definitions.yaml#avg_delivery_days.
+# Mean of the approved components delivery_days_sum / delivered_shipments (fct_shipments.delivery_days of
+# delivered shipments, bucketed by delivered date, as agg_daily_kpis and v_kpi_delivery_days_monthly).
+# Not offered by category (a shipment can carry several categories).
+kpi: avg_delivery_days
+templates:
+  - id: avg_delivery_days.total
+    breakdown: total
+    title: Average delivery days for a period (delivery date)
+    sources: [agg_daily_kpis]
+    params: [period_start, period_end]
+    key_columns: []
+    sql: |
+      SELECT COALESCE(SUM(d.delivery_days_sum), 0) AS numerator,
+             COALESCE(SUM(d.delivered_shipments), 0) AS denominator,
+             CASE WHEN SUM(d.delivered_shipments) > 0
+                  THEN SUM(d.delivery_days_sum) / CAST(SUM(d.delivered_shipments) AS DECIMAL) END AS value,
+             COUNT(*) AS days_in_scope
+      FROM agg_daily_kpis AS d
+      WHERE (:period_start IS NULL OR d.date_key >= :period_start)
+        AND (:period_end IS NULL OR d.date_key <= :period_end)
+
+  - id: avg_delivery_days.monthly
+    breakdown: month
+    title: Average, median and p90 delivery days by delivery month
+    sources: [v_kpi_delivery_days_monthly]
+    params: [month_from, month_to]
+    key_columns: [month_start]
+    sql: |
+      SELECT m.month_start,
+             m.delivery_days_sum AS numerator,
+             m.delivered_shipments AS denominator,
+             m.avg_delivery_days AS value,
+             m.median_delivery_days,
+             m.p90_delivery_days
+      FROM v_kpi_delivery_days_monthly AS m
+      WHERE (:month_from IS NULL OR m.month_start >= :month_from)
+        AND (:month_to IS NULL OR m.month_start <= :month_to)
+      ORDER BY m.month_start
+
+  - id: avg_delivery_days.by_carrier
+    breakdown: carrier
+    title: Average delivery days by carrier
+    sources: [fct_shipments]
+    params: [period_start, period_end, seller_id]
+    key_columns: [carrier]
+    sql: |
+      SELECT s.carrier,
+             COALESCE(SUM(s.delivery_days), 0) AS numerator,
+             COUNT(*) AS denominator,
+             SUM(s.delivery_days) / CAST(COUNT(*) AS DECIMAL) AS value
+      FROM fct_shipments AS s
+      WHERE s.is_delivered
+        AND (:period_start IS NULL OR s.delivered_date >= :period_start)
+        AND (:period_end IS NULL OR s.delivered_date <= :period_end)
+        AND (:seller_id IS NULL OR s.seller_id = :seller_id)
+      GROUP BY s.carrier
+      ORDER BY value, s.carrier
+
+  - id: avg_delivery_days.by_shipping_method
+    breakdown: shipping_method
+    title: Average delivery days by shipping method
+    sources: [fct_shipments]
+    params: [period_start, period_end, seller_id]
+    key_columns: [shipping_method]
+    sql: |
+      SELECT s.shipping_method,
+             COALESCE(SUM(s.delivery_days), 0) AS numerator,
+             COUNT(*) AS denominator,
+             SUM(s.delivery_days) / CAST(COUNT(*) AS DECIMAL) AS value
+      FROM fct_shipments AS s
+      WHERE s.is_delivered
+        AND (:period_start IS NULL OR s.delivered_date >= :period_start)
+        AND (:period_end IS NULL OR s.delivered_date <= :period_end)
+        AND (:seller_id IS NULL OR s.seller_id = :seller_id)
+      GROUP BY s.shipping_method
+      ORDER BY value, s.shipping_method

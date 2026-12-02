@@ -1,0 +1,81 @@
+# Cart abandonment rate query templates (Phase 7C). Definition: config/kpi_definitions.yaml#cart_abandonment_rate
+# (conversion_attribution rules). Ratio of the approved session components abandoned_cart_sessions / cart_sessions,
+# NULL when cart_sessions is 0, bucketed by session start date. Dimension breakdowns read
+# agent_sessions_monthly (one dimension at a time; small groups suppressed), never fct_sessions.
+kpi: cart_abandonment_rate
+templates:
+  - id: cart_abandonment_rate.total
+    breakdown: total
+    title: Cart abandonment rate for a period (session date)
+    sources: [agg_daily_kpis]
+    params: [period_start, period_end]
+    key_columns: []
+    sql: |
+      SELECT COALESCE(SUM(d.abandoned_cart_sessions), 0) AS numerator,
+             COALESCE(SUM(d.cart_sessions), 0) AS denominator,
+             CASE WHEN SUM(d.cart_sessions) > 0
+                  THEN CAST(SUM(d.abandoned_cart_sessions) AS DECIMAL) / SUM(d.cart_sessions) END AS value,
+             COUNT(*) AS days_in_scope
+      FROM agg_daily_kpis AS d
+      WHERE (:period_start IS NULL OR d.date_key >= :period_start)
+        AND (:period_end IS NULL OR d.date_key <= :period_end)
+
+  - id: cart_abandonment_rate.monthly
+    breakdown: month
+    title: Cart abandonment rate by month
+    sources: [v_kpi_funnel_monthly]
+    params: [month_from, month_to]
+    key_columns: [month_start]
+    sql: |
+      SELECT f.month_start,
+             f.abandoned_cart_sessions AS numerator,
+             f.cart_sessions AS denominator,
+             f.cart_abandonment_rate AS value
+      FROM v_kpi_funnel_monthly AS f
+      WHERE (:month_from IS NULL OR f.month_start >= :month_from)
+        AND (:month_to IS NULL OR f.month_start <= :month_to)
+      ORDER BY f.month_start
+
+  - id: cart_abandonment_rate.by_session_dimension
+    breakdown: session_dimension
+    title: Cart abandonment rate by one session dimension, over a range of months
+    sources: [agent_sessions_monthly]
+    params: [dimension, month_from, month_to, dimension_value]
+    required: [dimension]
+    key_columns: [dimension_value]
+    sql: |
+      SELECT a.dimension_value,
+             COALESCE(SUM(a.abandoned_cart_sessions), 0) AS numerator,
+             COALESCE(SUM(a.cart_sessions), 0) AS denominator,
+             CASE WHEN SUM(a.cart_sessions) > 0
+                  THEN CAST(SUM(a.abandoned_cart_sessions) AS DECIMAL) / SUM(a.cart_sessions) END AS value,
+             COUNT(*) FILTER (WHERE NOT a.is_suppressed) AS months_included,
+             COUNT(*) FILTER (WHERE a.is_suppressed) AS months_suppressed
+      FROM agent_sessions_monthly AS a
+      WHERE a.dimension = :dimension
+        AND (:month_from IS NULL OR a.month_start >= :month_from)
+        AND (:month_to IS NULL OR a.month_start <= :month_to)
+        AND (:dimension_value IS NULL OR a.dimension_value = :dimension_value)
+      GROUP BY a.dimension_value
+      ORDER BY value DESC NULLS LAST, a.dimension_value
+
+  - id: cart_abandonment_rate.by_session_dimension_monthly
+    breakdown: session_dimension_month
+    title: Cart abandonment rate by month and one session dimension
+    sources: [agent_sessions_monthly]
+    params: [dimension, month_from, month_to, dimension_value]
+    required: [dimension]
+    key_columns: [month_start, dimension_value]
+    sql: |
+      SELECT a.month_start,
+             a.dimension_value,
+             a.abandoned_cart_sessions AS numerator,
+             a.cart_sessions AS denominator,
+             CASE WHEN a.cart_sessions > 0 THEN CAST(a.abandoned_cart_sessions AS DECIMAL) / a.cart_sessions END AS value,
+             a.is_suppressed
+      FROM agent_sessions_monthly AS a
+      WHERE a.dimension = :dimension
+        AND (:month_from IS NULL OR a.month_start >= :month_from)
+        AND (:month_to IS NULL OR a.month_start <= :month_to)
+        AND (:dimension_value IS NULL OR a.dimension_value = :dimension_value)
+      ORDER BY a.month_start, a.dimension_value

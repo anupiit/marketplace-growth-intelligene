@@ -1,0 +1,65 @@
+# Cohort retention query templates (Phase 7C). Definition: config/kpi_definitions.yaml#cohort_retention_rate.
+# Reads the approved v_kpi_cohort_retention only. Censored cells (month not fully observed) are NULL and
+# are excluded from pooled values, never counted as 0. Month 0 (always 1.0) is not offered.
+# The pooled total for months_since_first_order = 1 is the approved headline KPI (v_kpi_summary).
+kpi: cohort_retention_rate
+templates:
+  - id: cohort_retention_rate.total
+    breakdown: total
+    title: Month-N retention, pooled over fully observed cohorts
+    sources: [v_kpi_cohort_retention]
+    params: [months_since_first_order, cohort_from, cohort_to]
+    key_columns: []
+    sql: |
+      SELECT COALESCE(SUM(c.active_customers) FILTER (WHERE c.is_fully_observed), 0) AS numerator,
+             COALESCE(SUM(c.cohort_size) FILTER (WHERE c.is_fully_observed), 0) AS denominator,
+             CASE WHEN SUM(c.cohort_size) FILTER (WHERE c.is_fully_observed) > 0
+                  THEN CAST(SUM(c.active_customers) FILTER (WHERE c.is_fully_observed) AS DECIMAL)
+                       / SUM(c.cohort_size) FILTER (WHERE c.is_fully_observed) END AS value,
+             COUNT(*) FILTER (WHERE c.is_fully_observed) AS cohorts_observed,
+             COUNT(*) FILTER (WHERE NOT c.is_fully_observed) AS cohorts_censored
+      FROM v_kpi_cohort_retention AS c
+      WHERE c.months_since_first_order = :months_since_first_order
+        AND (:cohort_from IS NULL OR c.cohort_month >= :cohort_from)
+        AND (:cohort_to IS NULL OR c.cohort_month <= :cohort_to)
+
+  - id: cohort_retention_rate.by_cohort
+    breakdown: cohort
+    title: Month-N retention by acquisition cohort (censored cells are NULL)
+    sources: [v_kpi_cohort_retention]
+    params: [months_since_first_order, cohort_from, cohort_to]
+    key_columns: [cohort_month]
+    sql: |
+      SELECT c.cohort_month,
+             c.activity_month,
+             CASE WHEN c.is_fully_observed THEN c.active_customers END AS numerator,
+             c.cohort_size AS denominator,
+             c.cohort_retention_rate AS value,
+             c.is_fully_observed
+      FROM v_kpi_cohort_retention AS c
+      WHERE c.months_since_first_order = :months_since_first_order
+        AND (:cohort_from IS NULL OR c.cohort_month >= :cohort_from)
+        AND (:cohort_to IS NULL OR c.cohort_month <= :cohort_to)
+      ORDER BY c.cohort_month
+
+  - id: cohort_retention_rate.curve
+    breakdown: months_since_first_order
+    title: Retention curve (months 1..max_months), pooled over fully observed cohorts
+    sources: [v_kpi_cohort_retention]
+    params: [max_months, cohort_from, cohort_to]
+    key_columns: [months_since_first_order]
+    sql: |
+      SELECT c.months_since_first_order,
+             COALESCE(SUM(c.active_customers) FILTER (WHERE c.is_fully_observed), 0) AS numerator,
+             COALESCE(SUM(c.cohort_size) FILTER (WHERE c.is_fully_observed), 0) AS denominator,
+             CASE WHEN SUM(c.cohort_size) FILTER (WHERE c.is_fully_observed) > 0
+                  THEN CAST(SUM(c.active_customers) FILTER (WHERE c.is_fully_observed) AS DECIMAL)
+                       / SUM(c.cohort_size) FILTER (WHERE c.is_fully_observed) END AS value,
+             COUNT(*) FILTER (WHERE c.is_fully_observed) AS cohorts_observed,
+             COUNT(*) FILTER (WHERE NOT c.is_fully_observed) AS cohorts_censored
+      FROM v_kpi_cohort_retention AS c
+      WHERE c.months_since_first_order BETWEEN 1 AND :max_months
+        AND (:cohort_from IS NULL OR c.cohort_month >= :cohort_from)
+        AND (:cohort_to IS NULL OR c.cohort_month <= :cohort_to)
+      GROUP BY c.months_since_first_order
+      ORDER BY c.months_since_first_order

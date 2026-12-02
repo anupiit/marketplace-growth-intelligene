@@ -1,0 +1,56 @@
+# Orders placed query templates (Phase 7C). Definition: config/kpi_definitions.yaml#order_count.
+# Order grain: every placed order counts once (all statuses). Never split by seller or category
+# (multi-seller orders), see agent_business_catalog.yaml#unsupported.
+kpi: order_count
+templates:
+  - id: order_count.total
+    breakdown: total
+    title: Orders placed in a period (order date)
+    sources: [agg_daily_kpis]
+    params: [period_start, period_end]
+    key_columns: []
+    sql: |
+      SELECT COALESCE(SUM(d.orders_placed), 0) AS numerator,
+             CAST(NULL AS DECIMAL) AS denominator,
+             COALESCE(SUM(d.orders_placed), 0) AS value,
+             COALESCE(SUM(d.orders_cancelled), 0) AS cancelled_orders,
+             COALESCE(SUM(d.orders_non_cancelled), 0) AS non_cancelled_orders,
+             COUNT(*) AS days_in_scope
+      FROM agg_daily_kpis AS d
+      WHERE (:period_start IS NULL OR d.date_key >= :period_start)
+        AND (:period_end IS NULL OR d.date_key <= :period_end)
+
+  - id: order_count.monthly
+    breakdown: month
+    title: Orders placed by month
+    sources: [v_kpi_value_monthly]
+    params: [month_from, month_to]
+    key_columns: [month_start]
+    sql: |
+      SELECT m.month_start,
+             m.order_count AS numerator,
+             CAST(NULL AS DECIMAL) AS denominator,
+             m.order_count AS value,
+             m.non_cancelled_orders
+      FROM v_kpi_value_monthly AS m
+      WHERE (:month_from IS NULL OR m.month_start >= :month_from)
+        AND (:month_to IS NULL OR m.month_start <= :month_to)
+      ORDER BY m.month_start
+
+  - id: order_count.by_order_status
+    breakdown: order_status
+    title: Orders placed by current order status
+    sources: [fct_orders]
+    params: [period_start, period_end]
+    key_columns: [order_status]
+    sql: |
+      SELECT o.order_status,
+             COUNT(*) AS numerator,
+             CAST(NULL AS DECIMAL) AS denominator,
+             COUNT(*) AS value,
+             CAST(COUNT(*) AS DECIMAL) / SUM(COUNT(*)) OVER () AS share_of_orders
+      FROM fct_orders AS o
+      WHERE (:period_start IS NULL OR o.order_date >= :period_start)
+        AND (:period_end IS NULL OR o.order_date <= :period_end)
+      GROUP BY o.order_status
+      ORDER BY value DESC, o.order_status

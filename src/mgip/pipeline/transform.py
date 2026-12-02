@@ -5,6 +5,8 @@ One transaction:
   2. Create mart.kpi_params / mart.seller_risk_thresholds and fill them from the KPI catalog,
      the seller risk rules and the loaded run's manifest (snapshot = KPI "data end").
   3. Execute sql/marts/NN_*.sql, then sql/kpis/NN_*.sql, in name order.
+  3b. Execute sql/bi (Power BI views) and sql/agent (AI-analyst views), then apply the agent
+      allowlist grants (config/agent_allowlist.yaml; deny by default).
   4. ANALYZE the rebuilt tables, then run every sql/quality/mart assertion.
   5. COMMIT only if every file and assertion succeeded. Otherwise ROLLBACK, which leaves the
      previous mart untouched (PostgreSQL DDL is transactional).
@@ -23,9 +25,10 @@ from typing import Any
 import yaml
 from sqlalchemy import Connection, Engine, text
 
+from mgip.agent.sql.grants import apply_agent_grants
 from mgip.analytics.customer.config import CustomerAnalyticsConfig, load_customer_config
 from mgip.analytics.kpi_catalog import KpiCatalog, load_kpi_catalog
-from mgip.config.settings import PROJECT_ROOT
+from mgip.config.settings import PROJECT_ROOT, get_settings
 from mgip.db.ddl import apply_ddl
 from mgip.db.sqlrun import assertion_violations, execute_file, sql_files
 from mgip.exceptions import ConfigError, PipelineError
@@ -36,6 +39,8 @@ log = logging.getLogger(__name__)
 
 MARTS_DIR = PROJECT_ROOT / "sql" / "marts"
 KPIS_DIR = PROJECT_ROOT / "sql" / "kpis"
+BI_DIR = PROJECT_ROOT / "sql" / "bi"  # presentation views for Power BI (Phase 6)
+AGENT_DIR = PROJECT_ROOT / "sql" / "agent"  # safe context views for the AI analyst (Phase 7B)
 MART_ASSERTIONS_DIR = PROJECT_ROOT / "sql" / "quality" / "mart"
 RISK_RULES_PATH = PROJECT_ROOT / "config" / "seller_risk_rules.yaml"
 PARAMS_FILE = "00_kpi_params.sql"
@@ -212,7 +217,7 @@ def mart_relations(conn: Connection) -> list[tuple[str, str]]:
     return [(r[0], r[1]) for r in rows]
 
 
-def run_transform(
+def run_transform(  # noqa: PLR0915 (linear, documented step sequence)
     engine: Engine,
     raw_root: Path,
     *,
@@ -232,7 +237,13 @@ def run_transform(
         mart_files = sql_files(MARTS_DIR)
         if not mart_files or mart_files[0].name != PARAMS_FILE:
             raise PipelineError(f"{PARAMS_FILE} must be the first file in {MARTS_DIR}")
-        files = mart_files + sql_files(KPIS_DIR) + list(extra_sql_files or [])
+        files = (
+            mart_files
+            + sql_files(KPIS_DIR)
+            + sql_files(BI_DIR)
+            + sql_files(AGENT_DIR)
+            + list(extra_sql_files or [])
+        )
         assertions = sql_files(MART_ASSERTIONS_DIR)
         # parameter tables are filled right after the file that creates them
         hooks: dict[str, Callable[[Connection], None]] = {
@@ -255,6 +266,12 @@ def run_transform(
                 result.file_seconds[path.name] = round(time.perf_counter() - t, 3)
                 log.info("transform %-32s %.2fs", path.name, result.file_seconds[path.name])
 
+            # Phase 7B: deny-by-default agent privileges, re-granted from the allowlist in this
+            # same transaction (rebuilt objects never leave the agent with stale or broad grants)
+            t = time.perf_counter()
+            apply_agent_grants(conn, get_settings().mgip_agent_user)
+            result.timings["agent_grants"] = round(time.perf_counter() - t, 3)
+
             t = time.perf_counter()
             relations = mart_relations(conn)
             for name, kind in relations:
@@ -276,6 +293,7 @@ def run_transform(
                     )
         result.timings["transaction"] = round(
             sum(result.file_seconds.values())
+            + result.timings["agent_grants"]
             + result.timings["analyze"]
             + result.timings["assertions"],
             3,

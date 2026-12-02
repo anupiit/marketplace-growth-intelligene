@@ -1,0 +1,63 @@
+# Order cancellation rate query templates (Phase 7C). Definition: config/kpi_definitions.yaml#cancellation_rate.
+# Ratio of the approved components orders_cancelled / orders_placed (order grain, all placed orders).
+# The reason breakdown shows each reason's CONTRIBUTION: cancelled orders with that reason divided by
+# ALL placed orders in the period, so the contributions add up to the cancellation rate.
+kpi: cancellation_rate
+templates:
+  - id: cancellation_rate.total
+    breakdown: total
+    title: Cancellation rate for a period (order date)
+    sources: [agg_daily_kpis]
+    params: [period_start, period_end]
+    key_columns: []
+    sql: |
+      SELECT COALESCE(SUM(d.orders_cancelled), 0) AS numerator,
+             COALESCE(SUM(d.orders_placed), 0) AS denominator,
+             CASE WHEN SUM(d.orders_placed) > 0
+                  THEN CAST(SUM(d.orders_cancelled) AS DECIMAL) / SUM(d.orders_placed) END AS value,
+             COUNT(*) AS days_in_scope
+      FROM agg_daily_kpis AS d
+      WHERE (:period_start IS NULL OR d.date_key >= :period_start)
+        AND (:period_end IS NULL OR d.date_key <= :period_end)
+
+  - id: cancellation_rate.monthly
+    breakdown: month
+    title: Cancellation rate by month
+    sources: [v_kpi_cancellation_monthly]
+    params: [month_from, month_to]
+    key_columns: [month_start]
+    sql: |
+      SELECT c.month_start,
+             c.cancelled_orders AS numerator,
+             c.placed_orders AS denominator,
+             c.cancellation_rate AS value,
+             c.seller_fault_cancelled_orders
+      FROM v_kpi_cancellation_monthly AS c
+      WHERE (:month_from IS NULL OR c.month_start >= :month_from)
+        AND (:month_to IS NULL OR c.month_start <= :month_to)
+      ORDER BY c.month_start
+
+  - id: cancellation_rate.by_cancellation_reason
+    breakdown: cancellation_reason
+    title: Contribution of each cancellation reason to the cancellation rate
+    sources: [fct_orders]
+    params: [period_start, period_end]
+    key_columns: [cancellation_reason]
+    sql: |
+      WITH o AS (
+          SELECT f.is_cancelled, f.cancellation_reason, f.is_seller_fault_cancellation
+          FROM fct_orders AS f
+          WHERE (:period_start IS NULL OR f.order_date >= :period_start)
+            AND (:period_end IS NULL OR f.order_date <= :period_end)
+      ),
+      placed AS (SELECT COUNT(*) AS n FROM o)
+      SELECT o.cancellation_reason,
+             COUNT(*) AS numerator,
+             MAX(placed.n) AS denominator,
+             CASE WHEN MAX(placed.n) > 0 THEN CAST(COUNT(*) AS DECIMAL) / MAX(placed.n) END AS value,
+             BOOL_OR(o.is_seller_fault_cancellation) AS includes_seller_fault
+      FROM o
+      CROSS JOIN placed
+      WHERE o.is_cancelled
+      GROUP BY o.cancellation_reason
+      ORDER BY numerator DESC, o.cancellation_reason

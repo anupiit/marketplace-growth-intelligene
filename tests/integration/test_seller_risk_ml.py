@@ -248,28 +248,46 @@ def test_train_register_load_predict_is_reproducible(
     assert set(cmds) == {"ml_train", "ml_predict"}
 
 
-@pytest.mark.parametrize("role", ["bi", "agent"])
-def test_consumers_read_ml_outputs_but_never_write_or_reach_core(
-    built: Engine, role: str, request: pytest.FixtureRequest
+ML_REGISTRY = (
+    "ml_seller_features",
+    "ml_seller_risk_labels",
+    "ml_predictions",
+    "ml_model_versions",
+    "ml_training_runs",
+    "ml_evaluation_metrics",
+    "ml_feature_sets",
+)
+WRITE_OR_CORE = (
+    "DELETE FROM mart.ml_predictions",
+    "SELECT 1 FROM core.returns LIMIT 1",
+    "SELECT 1 FROM ops.pipeline_runs LIMIT 1",
+)
+
+
+def test_bi_reads_ml_outputs_but_never_writes_or_reaches_core(
+    built: Engine, bi_engine: Engine
 ) -> None:
-    engine: Engine = request.getfixturevalue(f"{role}_engine")
-    with engine.connect() as conn:
-        for t in (
-            "ml_seller_features",
-            "ml_seller_risk_labels",
-            "ml_predictions",
-            "ml_model_versions",
-            "ml_training_runs",
-            "ml_evaluation_metrics",
-            "ml_feature_sets",
-        ):
+    with bi_engine.connect() as conn:
+        for t in ML_REGISTRY:
             conn.execute(text(f"SELECT count(*) FROM mart.{t}")).scalar_one()
-    for sql in (
-        "DELETE FROM mart.ml_predictions",
-        "SELECT 1 FROM core.returns LIMIT 1",
-        "SELECT 1 FROM ops.pipeline_runs LIMIT 1",
-    ):
-        with pytest.raises(DBAPIError), engine.begin() as conn:
+    for sql in WRITE_OR_CORE:
+        with pytest.raises(DBAPIError), bi_engine.begin() as conn:
+            conn.execute(text(sql))
+
+
+def test_agent_reads_only_allowlisted_ml_views(built: Engine, agent_engine: Engine) -> None:
+    """Phase 7B: the ML registry (artifact paths, hashes, features) is not granted to the agent;
+    it reads model estimates only through the column-scoped bi_ml_* views."""
+    with agent_engine.connect() as conn:
+        conn.execute(
+            text("SELECT count(seller_id), max(probability) FROM mart.bi_ml_predictions")
+        ).one()
+        conn.execute(text("SELECT model_version FROM mart.bi_ml_model_current")).all()
+    for t in ML_REGISTRY:
+        with pytest.raises(DBAPIError), agent_engine.begin() as conn:
+            conn.execute(text(f"SELECT count(*) FROM mart.{t}"))
+    for sql in WRITE_OR_CORE:
+        with pytest.raises(DBAPIError), agent_engine.begin() as conn:
             conn.execute(text(sql))
 
 

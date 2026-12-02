@@ -27,7 +27,7 @@ pytestmark = pytest.mark.integration
 def small_mart(app_engine: Engine, validated_run: Path, workspace: dict[str, Path]) -> Engine:
     load_run(validated_run, app_engine, workspace["processed"])
     result = run_transform(app_engine, workspace["raw"])
-    assert all(v == 0 for v in result.assertions.values()) and len(result.assertions) == 24
+    assert all(v == 0 for v in result.assertions.values()) and len(result.assertions) == 27
     return app_engine
 
 
@@ -219,7 +219,7 @@ def test_quality_command_passes_and_detects_failure(
     small_mart: Engine, workspace: dict[str, Path]
 ) -> None:
     ok = run_quality(small_mart)
-    assert ok.passed and len(ok.results) == 9 + 24
+    assert ok.passed and len(ok.results) == 9 + 27
     # A corruption every CHECK constraint allows, but the daily-vs-summary reconciliation catches
     with small_mart.begin() as conn:
         conn.execute(

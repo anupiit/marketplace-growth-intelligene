@@ -1,0 +1,96 @@
+# AI Business Analyst (Phase 7B): the ONLY mart objects and columns the mgip_agent role may read.
+# Enforced twice: by PostgreSQL grants (applied atomically at the end of every `mgip transform`)
+# and by the SQL validator (src/mgip/agent/sql/guard.py). Anything not listed is denied.
+#
+#   <object>: all            SELECT on the whole object (aggregate / analytical views and tables)
+#   <object>: [col, ...]     column-level SELECT only (fact and dimension tables, sensitive views)
+#
+# Never listed (decision 2026-11-23): row-level customer tables and every customer identifier
+# (customer_id, session ids), ML registry tables and model artifact paths/hashes, kpi_params,
+# ml_params, customer_params, core, ops, _truth.
+
+version: 1
+schema: mart
+
+limits:
+  max_joins: 8
+  max_nesting_depth: 6
+  max_string_literal_chars: 256
+  max_sql_chars: 20000
+
+objects:
+  # --- dataset context (safe projection of kpi_params; no fingerprints, no ops data)
+  agent_dataset_info: all
+
+  # --- approved KPI views (config/kpi_definitions.yaml)
+  v_kpi_summary: all
+  v_kpi_value_monthly: all
+  v_kpi_funnel_monthly: all
+  v_kpi_cancellation_monthly: all
+  v_kpi_return_rate_monthly: all
+  v_kpi_on_time_delivery_monthly: all
+  v_kpi_delivery_days_monthly: all
+  v_kpi_gross_margin_monthly: all
+  v_kpi_repeat_purchase_90d: all
+  v_kpi_cohort_retention: all
+  v_kpi_customer_nmv_12m: all
+  v_kpi_seller_defect_rate: all
+  v_attribution_coverage_monthly: all
+  agg_daily_kpis: all
+
+  # --- customer analytics: aggregates only (no customer-level rows)
+  v_customer_segment_summary: all
+  v_customer_state_summary: all
+  v_customer_churn_outcomes: all
+  v_customer_value_contribution: all
+  v_customer_value_by_segment: all
+  v_customer_category_affinity: all
+  v_repeat_by_occasion_rank: all
+  agg_customer_activity_monthly: all
+  agg_customer_cohorts: all
+
+  # --- sellers: rule-based risk (observed) and ML estimates (predicted), kept separate
+  agg_seller_monthly: all
+  seller_risk_rule_tiers: all
+  seller_risk_thresholds: all
+  bi_seller_risk_latest: all
+  bi_ml_predictions: [seller_id, snapshot_date, model_version, split, probability, predicted_high_risk,
+                      observed_label, decision_threshold]
+  bi_ml_model_current: [model_version, model_name, decision_threshold, calibration, trained_at,
+                        train_first, train_last, validation_first, validation_last, test_first,
+                        test_last, target_definition, trained_on_run, is_current_data]
+
+  # --- traffic (aggregated; never the 2.4 M-row session table). Phase 7C: the agent reads the monthly,
+  # one-dimension-at-a-time view with small-cell suppression instead of bi_sessions_daily (whose
+  # day x 5-dimension cells were often single sessions). Daily funnel totals stay in agg_daily_kpis,
+  # monthly totals in v_kpi_funnel_monthly. bi_sessions_daily remains for mgip_bi / Power BI.
+  agent_sessions_monthly: all
+
+  # --- dimensions (column-level)
+  dim_date: all
+  dim_product: [product_id, seller_id, product_name, brand, category_id, category_name, top_category_id,
+                top_category_name, commission_rate, list_price, created_date, is_active]
+  dim_seller: [seller_id, seller_name, onboarded_date, country, region, primary_category_id,
+               primary_category_name, product_count, active_product_count]
+
+  # --- facts (column-level; no customer, session or timestamp columns)
+  fct_order_items: [order_id, product_id, seller_id, order_date, order_month, order_seller_count,
+                    is_cancelled_order, quantity, unit_price, discount_amount, line_total, gross_value,
+                    cogs_amount, commission_rate, refund_amount_completed, nmv_amount, net_revenue_amount,
+                    has_return_request, has_completed_return, is_kept_line, is_delivered, is_return_mature,
+                    payment_method, is_seller_fault_cancellation, is_unattributed_fault_cancellation,
+                    is_late_handling, is_seller_fault_return, has_negative_verified_review, is_defect]
+  fct_orders: [order_id, order_date, order_month, order_status, is_cancelled, cancellation_reason,
+               is_seller_fault_cancellation, fault_cancellation_attribution, is_first_order, currency,
+               items_subtotal, discount_amount, shipping_fee, tax_amount, total_amount, line_count,
+               seller_count, item_quantity, gmv, merchandise_net, refund_amount_completed, nmv, net_revenue,
+               attribution_reason, is_attributed]
+  fct_shipments: [order_id, seller_id, order_date, carrier, shipping_method, shipment_status,
+                  promised_delivery_date, promised_month, delivered_date, delivered_month, is_delivered,
+                  is_due, is_on_time, is_late, late_days, handling_hours, delivery_days]
+  fct_returns: [order_id, seller_id, product_id, requested_date, return_reason, return_status, is_rejected,
+                is_completed, is_seller_fault, refund_amount, days_to_return, lifecycle_version]
+
+# Column names that must never be granted to the agent in ANY mart object (checked by assertion 26)
+forbidden_columns: [customer_id, resolved_customer_id, session_id, attributed_session_id, artifact_path,
+                    artifact_sha256, feature_set_id, dataset_fingerprint, seller_tier, training_run_id]
