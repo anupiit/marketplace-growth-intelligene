@@ -32,6 +32,7 @@ dependencies = [
     "langchain>=1.0,<2",
     "langchain-core>=1.0,<2",
     "langgraph>=1.0,<2",
+    "anthropic>=2.12,<3",  # official SDK for the LLM gateway (Phase 7E); already installed
     "sqlglot>=25.0",
     "streamlit>=1.38",
     # CLI
@@ -40,6 +41,8 @@ dependencies = [
 
 [project.optional-dependencies]
 anthropic = ["langchain-anthropic>=1.0,<2"]
+# Gemini gateway (Phase 7H provider preparation): pip install -e ".[gemini]"
+gemini = ["google-genai>=3.6,<4"]
 openai = ["langchain-openai>=1.0,<2"]
 ollama = ["langchain-ollama>=1.0,<2"]
 dev = [
@@ -85,7 +88,16 @@ ignore = ["PLR0913"]
 # Report Markdown template and inline SQL statements
 "src/mgip/ml/seller_risk/report.py" = ["E501", "PLR0915"]
 "src/mgip/ml/seller_risk/registry.py" = ["E501"]
+# SQL validator: allow/deny lists are written as whitespace-separated word blocks for review
+"src/mgip/agent/sql/guard.py" = ["SIM905"]
+# LLM prompts (Phase 7E): instruction text is kept as readable paragraphs
+"src/mgip/agent/graph/prompts.py" = ["E501"]
+# Streamlit pages (Phase 7F): each page is one linear layout function
+"src/mgip/app/screens/**" = ["PLR0915"]
 "src/mgip/ml/seller_risk/runner.py" = ["E501"]
+# Power BI generator (Phase 6): long DAX / M / Markdown literals, SQL assembled only from fixed spec
+# identifiers, positional visual-layout helpers, and intentional typographic characters in UI text
+"powerbi/build/**" = ["E501", "S608", "PLR0917", "PLR2004", "RUF001", "PLR0912", "INP001"]
 
 [tool.mypy]
 python_version = "3.11"

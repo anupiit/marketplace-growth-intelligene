@@ -19,7 +19,10 @@ services:
       MGIP_AGENT_PASSWORD: ${MGIP_AGENT_PASSWORD:?set MGIP_AGENT_PASSWORD in .env}
       AGENT_STATEMENT_TIMEOUT_MS: ${AGENT_STATEMENT_TIMEOUT_MS:-15000}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      # Loopback only (IPv4 and IPv6): never reachable from other machines. Both families are needed
+      # because "localhost" may resolve to ::1 first; without it every connection waits for a timeout.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+      - "[::1]:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - mgip_pgdata:/var/lib/postgresql/data
       # Runs once, on first initialization of an empty volume

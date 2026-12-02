@@ -20,7 +20,8 @@ from mgip.exceptions import ConfigError
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 DbRole = Literal["app", "bi", "agent"]
-LlmProvider = Literal["anthropic", "openai", "ollama"]
+LlmProvider = Literal["anthropic", "gemini", "openai", "ollama"]
+GeminiThinking = Literal["level", "omit"]
 
 
 class Settings(BaseSettings):
@@ -62,6 +63,10 @@ class Settings(BaseSettings):
     llm_timeout_seconds: int = Field(default=60, gt=0)
     llm_max_retries: int = Field(default=2, ge=0)
     anthropic_api_key: SecretStr | None = None
+    gemini_api_key: SecretStr | None = None
+    # Gemini thinking control: "level" sends thinking_level (LOW/MEDIUM/HIGH from the request's
+    # effort); "omit" sends no thinking config (model default), for models without levels.
+    gemini_thinking: GeminiThinking = "level"
     openai_api_key: SecretStr | None = None
     ollama_base_url: str = "http://localhost:11434"
 
@@ -70,8 +75,12 @@ class Settings(BaseSettings):
     agent_max_rows: int = Field(default=1000, gt=0, le=50_000)
     agent_statement_timeout_ms: int = Field(default=15_000, gt=0)
     agent_max_sql_retries: int = Field(default=2, ge=0, le=5)
+    agent_max_result_bytes: int = Field(default=5_000_000, ge=10_000, le=100_000_000)
+    # Phase 9B: rule-based insights after an answered question (no LLM, no extra query). Off by
+    # default; when off the analyst graph is exactly the Phase 7 graph.
+    analyst_insights: bool = False
 
-    @field_validator("anthropic_api_key", "openai_api_key", mode="before")
+    @field_validator("anthropic_api_key", "gemini_api_key", "openai_api_key", mode="before")
     @classmethod
     def _blank_to_none(cls, value: object) -> object:
         """Treat empty strings from `.env` as 'not set'."""
@@ -111,6 +120,7 @@ class Settings(BaseSettings):
         """Raise ConfigError if the selected LLM provider lacks credentials."""
         required = {
             "anthropic": ("ANTHROPIC_API_KEY", self.anthropic_api_key),
+            "gemini": ("GEMINI_API_KEY", self.gemini_api_key),
             "openai": ("OPENAI_API_KEY", self.openai_api_key),
         }
         if self.llm_provider in required:

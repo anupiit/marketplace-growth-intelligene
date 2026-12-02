@@ -42,3 +42,18 @@ Thumbs.db
 
 # trained model artifacts (reproducible from code + data + seed; SHA-256 in mart.ml_model_versions)
 models/
+
+# Power BI generator SOURCE lives in powerbi/build/ (not a Python build output): re-include it.
+# __pycache__/ above still applies inside it.
+!powerbi/build/
+# Microsoft PBIR JSON schemas: fetched on demand by powerbi/build/fetch_schemas.py (not vendored)
+powerbi/build/schemas/
+
+# AI analyst audit log (Phase 7E; may contain request metadata)
+logs/
+
+# Evaluation runs are generated (each test run adds folders). Kept: the Phase 9F pre-fix run
+# (shows the P9-B09 defect being detected) and the final Phase 9F run.
+eval/results/*
+!eval/results/phase9-offline-20261202T164544Z/
+!eval/results/phase9-offline-20261202T204523Z/
