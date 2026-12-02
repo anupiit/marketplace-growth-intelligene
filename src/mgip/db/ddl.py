@@ -8,7 +8,7 @@ from pathlib import Path
 
 from sqlalchemy import Engine, text
 
-from mgip.config.settings import PROJECT_ROOT
+from mgip.config.settings import PROJECT_ROOT, get_settings
 from mgip.exceptions import PipelineError
 
 log = logging.getLogger(__name__)
@@ -32,16 +32,22 @@ def migration_version(sql: str) -> str | None:
     return m.group(1) if m else None
 
 
-def apply_ddl(engine: Engine, ddl_dir: Path = DDL_DIR) -> list[str]:
+def apply_ddl(engine: Engine, ddl_dir: Path = DDL_DIR, agent_role: str | None = None) -> list[str]:
     """Apply the DDL files in name order in one transaction. Returns the files executed.
 
     A file that records a migration version runs once: it is skipped when that version is already
     in ops.schema_migrations. A later migration may therefore supersede an earlier one (e.g. 005
     widens the command CHECK that 003 created) without the earlier file being re-run against data
     it no longer accepts. Files without a version (001) are idempotent and run every time.
+
+    ``agent_role`` (default MGIP_AGENT_USER) is exposed to the DDL as the transaction-local setting
+    ``mgip.agent_role`` (used by 006_agent_allowlist.sql).
     """
     applied: list[str] = []
+    if agent_role is None:
+        agent_role = get_settings().mgip_agent_user
     with engine.begin() as conn:
+        conn.execute(text("SELECT set_config('mgip.agent_role', :r, true)"), {"r": agent_role})
         recorded: set[str] = set()
         if conn.execute(text("SELECT to_regclass('ops.schema_migrations')")).scalar_one():
             recorded = set(

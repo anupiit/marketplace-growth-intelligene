@@ -13,7 +13,7 @@
 --
 -- No new index: the mart reads core.returns in one full pass (sql/marts/33), and the seller-risk
 -- lookups go through mart.fct_returns, which is indexed there.
--- Rollback: sql/rollback/004_core_return_lifecycle_down.sql (see docs/MIGRATIONS.md).
+-- Rollback: sql/rollback/004_core_return_lifecycle_down.sql (see docs/DATA_PLATFORM.md, "Database migrations").
 -- =============================================================================================
 ALTER TABLE core.returns
     ADD COLUMN IF NOT EXISTS approved_ts        TIMESTAMPTZ NULL,

@@ -21,7 +21,7 @@ SCENARIO_CODES = {
     "customer_mismatch": CUSTOMER_MISMATCH,
 }
 
-# Promo code choice among promo orders (minor assumptions; see docs/DATA_GENERATION.md)
+# Promo code choice among promo orders (minor assumptions; see docs/DATA_PLATFORM.md)
 HOLIDAY_CODE_SHARE = 0.6  # Nov/Dec promo orders using HOLIDAY15 (else SAVE10)
 SAVE10_SHARE = 0.5  # other non-first promo orders using SAVE10 (else SAVE5)
 SAME_SELLER_GIVE_UP_ATTEMPT = 25  # redraw rounds before a same-seller line uses the catalog

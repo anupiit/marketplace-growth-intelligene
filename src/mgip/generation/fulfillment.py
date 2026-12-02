@@ -26,7 +26,7 @@ from mgip.generation.timeline import HOUR, MINUTE, categorical
 COD = "cash_on_delivery"
 BANK = "bank_transfer"
 
-# Minor behavioural assumptions (named here, documented in docs/DATA_GENERATION.md)
+# Minor behavioural assumptions (named here, documented in docs/DATA_PLATFORM.md)
 RETRY_SAME_METHOD_SHARE = 0.6  # a recovered payment retries with the same method
 
 

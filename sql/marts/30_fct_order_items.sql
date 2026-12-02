@@ -6,7 +6,7 @@
 -- before joining. The shipment join is 1:1 because core enforces UNIQUE (order_id, seller_id). The
 -- row count therefore equals core.order_items, which sql/quality/mart asserts.
 --
--- Seller-defect interpretations (Phase 4 audit, docs/DATA_MART.md):
+-- Seller-defect interpretations (audited; docs/DATA_PLATFORM.md, "Business definitions"):
 --  (a) Out-of-stock cancellation is recorded per ORDER. It's charged to a seller only when evidence
 --      identifies that seller: a single-seller order. On multi-seller orders it's kept as an
 --      unattributed seller-fault cancellation (platform level) and never charged to any seller.

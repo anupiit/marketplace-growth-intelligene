@@ -34,7 +34,7 @@ from mgip.generation.timeline import MINUTE, categorical, weighted_prefix_sample
 KIND_CHECKOUT, KIND_OUTSIDE, KIND_MISMATCH, KIND_BROWSE, KIND_BOT = range(5)
 CHUNK_SIZE = 500_000
 
-# Minor behavioural assumptions (see docs/DATA_GENERATION.md)
+# Minor behavioural assumptions (see docs/DATA_PLATFORM.md)
 OWN_CHANNEL_SHARE = 0.5  # registered sessions arriving via the customer's acquisition channel
 BOT_BOUNCE_SHARE = 0.5
 BOT_DESKTOP_SHARE = 0.8
