@@ -1,0 +1,2526 @@
+{
+  "cases": {
+    "P9-A01": {
+      "verdict": {
+        "measures": {
+          "ratio_change": "-0.181818181818181818181818181818181818181818181818181818181818",
+          "ratio_current": "0.818181818181818181818181818181818181818181818181818181818182",
+          "ratio_previous": "1"
+        },
+        "provisional": false,
+        "segments": [],
+        "status": "fired"
+      }
+    },
+    "P9-A02": {
+      "verdict": {
+        "measures": {
+          "ratio_change": "0",
+          "ratio_current": "0.9",
+          "ratio_previous": "0.9"
+        },
+        "provisional": false,
+        "segments": [],
+        "status": "not_fired"
+      }
+    },
+    "P9-A03": {
+      "verdict": {
+        "measures": {
+          "ratio_change": "-0.05",
+          "ratio_current": "0.95",
+          "ratio_previous": "1"
+        },
+        "provisional": false,
+        "segments": [],
+        "status": "fired"
+      }
+    },
+    "P9-A04": {
+      "verdict": {
+        "measures": {
+          "ratio_change": "-0.04999",
+          "ratio_current": "0.95001",
+          "ratio_previous": "1"
+        },
+        "provisional": false,
+        "segments": [],
+        "status": "not_fired"
+      }
+    },
+    "P9-A05": {
+      "verdict": {
+        "measures": {},
+        "provisional": false,
+        "segments": [],
+        "status": "not_assessed"
+      }
+    },
+    "P9-A06": {
+      "verdict": {
+        "measures": {},
+        "provisional": false,
+        "segments": [],
+        "status": "not_assessed"
+      }
+    },
+    "P9-A07": {
+      "verdict": {
+        "measures": {
+          "ratio_change": "-0.181818181818181818181818181818181818181818181818181818181818",
+          "ratio_current": "0.818181818181818181818181818181818181818181818181818181818182",
+          "ratio_previous": "1"
+        },
+        "provisional": true,
+        "segments": [],
+        "status": "fired"
+      }
+    },
+    "P9-A08": {
+      "verdict": {
+        "measures": {
+          "abandonment_change": "0.05",
+          "abandonment_median": null,
+          "conversion_change": "0.015"
+        },
+        "provisional": false,
+        "segments": [],
+        "status": "fired"
+      }
+    },
+    "P9-A09": {
+      "verdict": {
+        "measures": {
+          "abandonment_change": "-0.1",
+          "abandonment_median": "0.7",
+          "conversion_change": "0.015"
+        },
+        "provisional": false,
+        "segments": [],
+        "status": "not_fired"
+      }
+    },
+    "P9-A10": {
+      "verdict": {
+        "measures": {
+          "abandonment_change": "-0.02",
+          "abandonment_median": "0.65",
+          "conversion_change": "0.015"
+        },
+        "provisional": false,
+        "segments": [],
+        "status": "fired"
+      }
+    },
+    "P9-A11": {
+      "verdict": {
+        "measures": {},
+        "provisional": false,
+        "segments": [],
+        "status": "not_assessed"
+      }
+    },
+    "P9-A12": {
+      "verdict": {
+        "measures": {
+          "abandonment_change": "-0.1",
+          "abandonment_median": null,
+          "conversion_change": "0.015"
+        },
+        "provisional": false,
+        "segments": [],
+        "status": "not_assessed"
+      }
+    },
+    "P9-A13": {
+      "verdict": {
+        "measures": {
+          "abandonment_change": "0.05",
+          "abandonment_median": null,
+          "conversion_change": "0.01"
+        },
+        "provisional": false,
+        "segments": [],
+        "status": "fired"
+      }
+    },
+    "P9-A14": {
+      "verdict": {
+        "measures": {
+          "conversion_change": "0.0099"
+        },
+        "provisional": false,
+        "segments": [],
+        "status": "not_fired"
+      }
+    },
+    "P9-A15": {
+      "verdict": {
+        "measures": {
+          "share_change": "0.05",
+          "share_current": "0.6",
+          "share_previous": "0.55"
+        },
+        "provisional": false,
+        "segments": [],
+        "status": "fired"
+      }
+    },
+    "P9-A16": {
+      "verdict": {
+        "measures": {
+          "share_change": "0.01",
+          "share_current": "0.4",
+          "share_previous": "0.39"
+        },
+        "provisional": false,
+        "segments": [],
+        "status": "not_fired"
+      }
+    },
+    "P9-A17": {
+      "verdict": {
+        "measures": {
+          "share_change": "0.03",
+          "share_current": "0.43",
+          "share_previous": "0.4"
+        },
+        "provisional": false,
+        "segments": [],
+        "status": "fired"
+      }
+    },
+    "P9-A18": {
+      "verdict": {
+        "measures": {},
+        "provisional": false,
+        "segments": [],
+        "status": "not_assessed"
+      }
+    },
+    "P9-A19": {
+      "verdict": {
+        "measures": {},
+        "provisional": false,
+        "segments": [],
+        "status": "not_assessed"
+      }
+    },
+    "P9-A20": {
+      "verdict": {
+        "measures": {
+          "assessed": "2"
+        },
+        "provisional": false,
+        "segments": [
+          "carrier_a"
+        ],
+        "status": "fired"
+      }
+    },
+    "P9-A21": {
+      "verdict": {
+        "measures": {
+          "assessed": "2"
+        },
+        "provisional": false,
+        "segments": [],
+        "status": "not_fired"
+      }
+    },
+    "P9-A22": {
+      "verdict": {
+        "measures": {
+          "assessed": "2"
+        },
+        "provisional": false,
+        "segments": [
+          "carrier_a"
+        ],
+        "status": "fired"
+      }
+    },
+    "P9-A23": {
+      "verdict": {
+        "measures": {
+          "assessed": "2"
+        },
+        "provisional": false,
+        "segments": [],
+        "status": "not_fired"
+      }
+    },
+    "P9-A24": {
+      "verdict": {
+        "measures": {},
+        "provisional": false,
+        "segments": [],
+        "status": "not_applicable"
+      }
+    },
+    "P9-A25": {
+      "verdict": {
+        "measures": {},
+        "provisional": false,
+        "segments": [],
+        "status": "not_assessed"
+      }
+    },
+    "P9-A26": {
+      "verdict": {
+        "measures": {
+          "assessed": "1"
+        },
+        "provisional": false,
+        "segments": [],
+        "status": "not_fired"
+      }
+    },
+    "P9-A27": {
+      "verdict": {
+        "measures": {
+          "assessed": "2"
+        },
+        "provisional": false,
+        "segments": [
+          "electronics"
+        ],
+        "status": "fired"
+      }
+    },
+    "P9-A28": {
+      "verdict": {
+        "measures": {
+          "assessed": "2"
+        },
+        "provisional": false,
+        "segments": [],
+        "status": "not_fired"
+      }
+    },
+    "P9-A29": {
+      "verdict": {
+        "measures": {},
+        "provisional": false,
+        "segments": [],
+        "status": "not_assessed"
+      }
+    },
+    "P9-A30": {
+      "verdict": {
+        "measures": {
+          "assessed": "1"
+        },
+        "provisional": false,
+        "segments": [],
+        "status": "not_fired"
+      }
+    },
+    "P9-A31": {
+      "verdict": {
+        "measures": {
+          "assessed": "1"
+        },
+        "provisional": false,
+        "segments": [
+          "electronics"
+        ],
+        "status": "fired"
+      }
+    },
+    "P9-A32": {
+      "verdict": {
+        "measures": {
+          "best_share": "1"
+        },
+        "provisional": false,
+        "segments": [
+          "changed_mind"
+        ],
+        "status": "fired"
+      }
+    },
+    "P9-A33": {
+      "verdict": {
+        "measures": {},
+        "provisional": false,
+        "segments": [],
+        "status": "not_fired"
+      }
+    },
+    "P9-A34": {
+      "verdict": {
+        "measures": {
+          "best_share": "0.25"
+        },
+        "provisional": false,
+        "segments": [],
+        "status": "not_fired"
+      }
+    },
+    "P9-A35": {
+      "verdict": {
+        "measures": {
+          "best_share": "0.5"
+        },
+        "provisional": false,
+        "segments": [
+          "r_b"
+        ],
+        "status": "fired"
+      }
+    },
+    "P9-A36": {
+      "verdict": {
+        "measures": {},
+        "provisional": false,
+        "segments": [],
+        "status": "not_assessed"
+      }
+    },
+    "P9-A37": {
+      "verdict": {
+        "measures": {
+          "mix_sum": "0.03",
+          "rate_sum": "0.00"
+        },
+        "provisional": false,
+        "segments": [],
+        "status": "fired"
+      }
+    },
+    "P9-A38": {
+      "verdict": {
+        "measures": {
+          "mix_sum": "0.000",
+          "rate_sum": "0.025"
+        },
+        "provisional": false,
+        "segments": [],
+        "status": "not_fired"
+      }
+    },
+    "P9-A39": {
+      "verdict": {
+        "measures": {},
+        "provisional": false,
+        "segments": [],
+        "status": "not_fired"
+      }
+    },
+    "P9-A40": {
+      "verdict": {
+        "measures": {
+          "mix_sum": "0.03",
+          "rate_sum": "0.00"
+        },
+        "provisional": true,
+        "segments": [],
+        "status": "fired"
+      }
+    },
+    "P9-A41": {
+      "verdict": {
+        "measures": {},
+        "provisional": false,
+        "segments": [],
+        "status": "not_assessed"
+      }
+    },
+    "P9-A42": {
+      "verdicts": {
+        "I01": {
+          "measures": {
+            "ratio_change": "0.00984307327676201060860460829097404279665708269892899605511316",
+            "ratio_current": "0.854698675256544311024258974184787127139953720254899716372793",
+            "ratio_previous": "0.846367814836020420843972843385141930201383052613148307291887"
+          },
+          "provisional": true,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I02": {
+          "measures": {
+            "conversion_change": "0.008775955252251814357167058549"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I03": {
+          "measures": {
+            "share_change": "-0.05750518467210343670606267085",
+            "share_current": "0.160189783034139609647135755931694463018034436759555019284488",
+            "share_previous": "0.217694967706243046353198426778376148044887215877107316130433"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I04": {
+          "measures": {
+            "assessed": "4"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I05": {
+          "measures": {
+            "assessed": "8"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I06": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I07": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        }
+      }
+    },
+    "P9-A43": {
+      "verdicts": {
+        "I01": {
+          "measures": {
+            "ratio_change": "0.00218708708028873788096693273434685953243492259704595857984258",
+            "ratio_current": "0.853256005978035416920684942671665133337673638266058752828654",
+            "ratio_previous": "0.851393933306265073215828397300535487573641639846630427179248"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I02": {
+          "measures": {
+            "conversion_change": "0.008788396650363212423822624335"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I03": {
+          "measures": {
+            "share_change": "-0.06046848833191395253855051766",
+            "share_current": "0.161748313358378858289695867970350002455732984466485854791515",
+            "share_previous": "0.222216801690292810828246385629702855456476049960813463187805"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I04": {
+          "measures": {
+            "assessed": "4"
+          },
+          "provisional": false,
+          "segments": [
+            "carrier_d"
+          ],
+          "status": "fired"
+        },
+        "I05": {
+          "measures": {
+            "assessed": "8"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I06": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I07": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        }
+      }
+    },
+    "P9-A44": {
+      "verdicts": {
+        "I01": {
+          "measures": {
+            "ratio_change": "-0.000423676148605377514679712736131464190497481408451899573690137",
+            "ratio_current": "0.853256005978035416920684942671665133337673638266058752828654",
+            "ratio_previous": "0.853617663422055594872931702471243951281906205333167612911723"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I02": {
+          "measures": {
+            "conversion_change": "0.0008600601939921011371228840522"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I03": {
+          "measures": {
+            "share_change": "-0.01865288131851733425269965164",
+            "share_current": "0.161748313358378858289695867970350002455732984466485854791515",
+            "share_previous": "0.180401194676896192542395519612362619780154546660347029693328"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I04": {
+          "measures": {
+            "assessed": "4"
+          },
+          "provisional": false,
+          "segments": [
+            "carrier_d"
+          ],
+          "status": "fired"
+        },
+        "I05": {
+          "measures": {
+            "assessed": "8"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I06": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I07": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        }
+      }
+    },
+    "P9-A45": {
+      "verdicts": {
+        "I01": {
+          "measures": {
+            "ratio_change": "0.0191469903977844803150425341479116926510205003814989430114723",
+            "ratio_current": "0.859957459985703859320187953602369477273201076103959920543996",
+            "ratio_previous": "0.843801206389328427440484318327604155237701886046080579136055"
+          },
+          "provisional": true,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I02": {
+          "measures": {
+            "conversion_change": "0.006219086967547162027178431456"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I03": {
+          "measures": {
+            "share_change": "-0.05015615302025989151978097187",
+            "share_current": "0.153758155811179376393928452470853455229081422984801521342402",
+            "share_previous": "0.203914308831439267913709424343236713623924211441778547255273"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I04": {
+          "measures": {
+            "assessed": "4"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I05": {
+          "measures": {
+            "assessed": "8"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I06": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I07": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        }
+      }
+    },
+    "P9-A46": {
+      "verdicts": {
+        "I01": {
+          "measures": {
+            "ratio_change": "0.00726594839378413111535347076722385020196976299407872184524027",
+            "ratio_current": "0.846367814836020420843972843385141930201383052613148307291887",
+            "ratio_previous": "0.840262510795349926910882384559475928305900389049038836897491"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I02": {
+          "measures": {
+            "abandonment_change": "-0.1016120707074398335499128265",
+            "abandonment_median": "0.7969107447308750814961833825",
+            "conversion_change": "0.01658288990449641179045086996"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I03": {
+          "measures": {
+            "share_change": "-0.04426503143121946266050109502",
+            "share_current": "0.217694967706243046353198426778376148044887215877107316130433",
+            "share_previous": "0.261959999137462509013699521800693026945088230070661663509452"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I04": {
+          "measures": {
+            "assessed": "4"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I05": {
+          "measures": {
+            "assessed": "8"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I06": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I07": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        }
+      }
+    },
+    "P9-A47": {
+      "verdicts": {
+        "I01": {
+          "measures": {
+            "ratio_change": "0.00835061556761295371023194487814586753137527213037433731502309",
+            "ratio_current": "0.850546111552431678467949171436430658365256520551541690914667",
+            "ratio_previous": "0.843502347716274085298395656549505856800074522735138110161757"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I02": {
+          "measures": {
+            "abandonment_change": "-0.1669134223149155806689887161",
+            "abandonment_median": "0.7969107447308750814961833825",
+            "conversion_change": "0.02448447046723950224980629307"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I03": {
+          "measures": {
+            "share_change": "-0.02972240568294574756071868384",
+            "share_current": "0.246314142667491436014289919276567535636609041402251820792708",
+            "share_previous": "0.276036548350437183575008603117815039280911729784564264969806"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I04": {
+          "measures": {
+            "assessed": "4"
+          },
+          "provisional": false,
+          "segments": [
+            "carrier_c",
+            "carrier_b",
+            "carrier_a"
+          ],
+          "status": "fired"
+        },
+        "I05": {
+          "measures": {
+            "assessed": "8"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I06": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I07": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        }
+      }
+    },
+    "P9-A48": {
+      "verdicts": {
+        "I01": {
+          "measures": {
+            "ratio_change": "0.00284688335192375288801343699640702385703151312547955569080759",
+            "ratio_current": "0.841439184357584918514611945058212250637322955277055897639547",
+            "ratio_previous": "0.839050505442218257138265397242997023196706379236909873949526"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I02": {
+          "measures": {
+            "abandonment_change": "-0.1102670824428751053681580406",
+            "abandonment_median": "0.7721560840929414440444415685",
+            "conversion_change": "0.01740629740625253072337660057"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I03": {
+          "measures": {
+            "share_change": "-0.05661537025454926346507854374",
+            "share_current": "0.226241113487157088660173115616958240017603025401756221927026",
+            "share_previous": "0.282856483741706352125251659354136709585509871922539352288007"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I04": {
+          "measures": {
+            "assessed": "4"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I05": {
+          "measures": {
+            "assessed": "8"
+          },
+          "provisional": false,
+          "segments": [
+            "electronics"
+          ],
+          "status": "fired"
+        },
+        "I06": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I07": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        }
+      }
+    },
+    "P9-A49": {
+      "verdicts": {
+        "I01": {
+          "measures": {
+            "ratio_change": "-0.00527780661916222510713182221894602587224312211715690490113531",
+            "ratio_current": "0.839050505442218257138265397242997023196706379236909873949526",
+            "ratio_previous": "0.843502347716274085298395656549505856800074522735138110161757"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I02": {
+          "measures": {
+            "conversion_change": "0.008181738907477075247467388834"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I03": {
+          "measures": {
+            "share_change": "0.006819935391269168550243056236",
+            "share_current": "0.282856483741706352125251659354136709585509871922539352288007",
+            "share_previous": "0.276036548350437183575008603117815039280911729784564264969806"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I04": {
+          "measures": {
+            "assessed": "4"
+          },
+          "provisional": false,
+          "segments": [
+            "carrier_b",
+            "carrier_d"
+          ],
+          "status": "fired"
+        },
+        "I05": {
+          "measures": {
+            "assessed": "8"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I06": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I07": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        }
+      }
+    },
+    "P9-A50": {
+      "verdicts": {
+        "I01": {
+          "measures": {
+            "ratio_change": "-0.00261313510355164173595654998773325071380727802344271328787476",
+            "ratio_current": "0.846302729079995200052748614985307938723618628618107961151352",
+            "ratio_previous": "0.848520026547432867834661853222091322250469058232115504297882"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I02": {
+          "measures": {
+            "abandonment_change": "-0.1021254913722306983859058220",
+            "abandonment_median": "0.763392985772576490254824611",
+            "conversion_change": "0.01634033070662449165200617492"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I03": {
+          "measures": {
+            "share_change": "-0.03973736210108298149867434922",
+            "share_current": "0.235547821039131884735661533549276964227378854207529463505021",
+            "share_previous": "0.275285183140214866234335882766116525908188268934812142137029"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I04": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_applicable"
+        },
+        "I05": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_applicable"
+        },
+        "I06": {
+          "measures": {
+            "best_share": "0.602727303261344170893091055654452020286837067141369697376809"
+          },
+          "provisional": false,
+          "segments": [
+            "customer_changed_mind"
+          ],
+          "status": "fired"
+        },
+        "I07": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        }
+      }
+    },
+    "P9-A51": {
+      "verdicts": {
+        "I01": {
+          "measures": {
+            "ratio_change": "0.00153150188273666944891975006548842583024998384788391706769175",
+            "ratio_current": "0.838553808198085905415666583039206194605265210251839735718482",
+            "ratio_previous": "0.837271525280756623714938415457196402944052996162058383668685"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I02": {
+          "measures": {
+            "abandonment_change": "-0.07302887982312606042605804818",
+            "abandonment_median": "0.707197699446255405092757624",
+            "conversion_change": "0.01264342369752377372106413978"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I03": {
+          "measures": {
+            "share_change": "-0.06707158715040685117462274865",
+            "share_current": "0.203138032643318879828666305144431566637724120628801281642469",
+            "share_previous": "0.270209619793725731003289053796769551504437570003850410363111"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I04": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_applicable"
+        },
+        "I05": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_applicable"
+        },
+        "I06": {
+          "measures": {
+            "best_share": "0.502645447430211322723715105661361857552830680928776415340464"
+          },
+          "provisional": false,
+          "segments": [
+            "delivery_too_slow"
+          ],
+          "status": "fired"
+        },
+        "I07": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        }
+      }
+    },
+    "P9-A52": {
+      "verdicts": {
+        "I01": {
+          "measures": {
+            "ratio_change": "0.0219518256641740179550352984927225097155420834568115862311587",
+            "ratio_current": "0.860201588553566013309304473317315571507308790997843224097501",
+            "ratio_previous": "0.841724205536317395106406881498147502489204967335497741439802"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I02": {
+          "measures": {
+            "abandonment_change": "-0.2183004860636439583808004861",
+            "abandonment_median": "0.7969107447308750814961833825",
+            "conversion_change": "0.03077005592112759859605856267"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I03": {
+          "measures": {
+            "share_change": "-0.1006295495123632653846350276",
+            "share_current": "0.256292431370135650788417437439931386134451073363525152946810",
+            "share_previous": "0.356921980882498916173052465072286861052585990023414731413658"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I04": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_applicable"
+        },
+        "I05": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_applicable"
+        },
+        "I06": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_assessed"
+        },
+        "I07": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        }
+      }
+    },
+    "P9-A53": {
+      "verdicts": {
+        "I01": {
+          "measures": {
+            "ratio_change": "-0.00414737829061620405111634998503624245706103357906194034746268",
+            "ratio_current": "0.835076008338451619658299950758431840605080921908447616101098",
+            "ratio_previous": "0.838553808198085905415666583039206194605265210251839735718482"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I02": {
+          "measures": {
+            "conversion_change": "0.005292412939890938446089939260"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I03": {
+          "measures": {
+            "share_change": "-0.05325137097852132882630203383",
+            "share_current": "0.149886661664797551002364271315724462251744460270647968356358",
+            "share_previous": "0.203138032643318879828666305144431566637724120628801281642469"
+          },
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I04": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_applicable"
+        },
+        "I05": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_applicable"
+        },
+        "I06": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        },
+        "I07": {
+          "measures": {},
+          "provisional": false,
+          "segments": [],
+          "status": "not_fired"
+        }
+      }
+    },
+    "P9-B01": {
+      "dimensions": {
+        "product category": {
+          "method": "additive",
+          "parts": {
+            "A": "200",
+            "B": "-50"
+          },
+          "shares": {
+            "A": "1.33333333333333333333333333333333333333333333333333333333333",
+            "B": "-0.333333333333333333333333333333333333333333333333333333333333"
+          },
+          "total_change": "150"
+        }
+      }
+    },
+    "P9-B02": {
+      "dimensions": {
+        "carrier": {
+          "method": "rate_mix",
+          "mix": {
+            "A": "0E-61",
+            "B": "0E-62"
+          },
+          "parts": {
+            "A": "-0.0666666666666666666666666666666666666666666666666666666666665",
+            "B": "-0.00666666666666666666666666666666666666666666666666666666666665"
+          },
+          "rate": {
+            "A": "-0.0666666666666666666666666666666666666666666666666666666666665",
+            "B": "-0.00666666666666666666666666666666666666666666666666666666666665"
+          },
+          "shares": {
+            "A": "0.909090909090909090909090909090909090909090909090909090909080",
+            "B": "0.0909090909090909090909090909090909090909090909090909090909080"
+          },
+          "total_change": "-0.073333333333333333333333333333333333333333333333333333333334"
+        }
+      }
+    },
+    "P9-B03": {
+      "dimensions": {
+        "carrier": {
+          "method": "rate_mix",
+          "mix": {
+            "A": "-0.300000000000000000000000000000000000000000000000000000000000",
+            "B": "0.266666666666666666666666666666666666666666666666666666666667"
+          },
+          "parts": {
+            "A": "-0.300000000000000000000000000000000000000000000000000000000000",
+            "B": "0.266666666666666666666666666666666666666666666666666666666667"
+          },
+          "rate": {
+            "A": "0E-60",
+            "B": "0E-60"
+          },
+          "shares": {
+            "A": "8.99999999999999999999999999999999999999999999999999999999982",
+            "B": "-7.99999999999999999999999999999999999999999999999999999999985"
+          },
+          "total_change": "-0.033333333333333333333333333333333333333333333333333333333334"
+        }
+      }
+    },
+    "P9-B04": {
+      "dimensions": {
+        "product category": {
+          "method": "additive",
+          "parts": {
+            "A": "100",
+            "B": "-100"
+          },
+          "shares": {
+            "A": null,
+            "B": null
+          },
+          "total_change": "0"
+        }
+      }
+    },
+    "P9-B05": {
+      "dimensions": {
+        "carrier": {
+          "method": "rate_mix",
+          "mix": {
+            "A": "-0.291666666666666666666666666666666666666666666666666666666666",
+            "C": "0.266666666666666666666666666666666666666666666666666666666666"
+          },
+          "parts": {
+            "A": "-0.333333333333333333333333333333333333333333333333333333333333",
+            "C": "0.266666666666666666666666666666666666666666666666666666666666"
+          },
+          "rate": {
+            "A": "-0.0416666666666666666666666666666666666666666666666666666666668",
+            "C": "0E-61"
+          },
+          "shares": {
+            "A": "4.99999999999999999999999999999999999999999999999999999999997",
+            "C": "-3.99999999999999999999999999999999999999999999999999999999997"
+          },
+          "total_change": "-0.066666666666666666666666666666666666666666666666666666666667"
+        }
+      }
+    },
+    "P9-B06": {
+      "dimensions": {}
+    },
+    "P9-B07": {
+      "dimensions": {
+        "product category": {
+          "method": "rate_mix",
+          "mix": {
+            "electronics": "0.00",
+            "fashion": "0.00"
+          },
+          "parts": {
+            "electronics": "0.05",
+            "fashion": "0.00"
+          },
+          "rate": {
+            "electronics": "0.05",
+            "fashion": "0.00"
+          },
+          "shares": {
+            "electronics": "1",
+            "fashion": "0"
+          },
+          "total_change": "0.05"
+        }
+      }
+    },
+    "P9-B08": {
+      "dimensions": {
+        "seller": {
+          "method": "additive",
+          "partial": true,
+          "parts": {
+            "101": "50",
+            "102": "-20"
+          },
+          "residual": "70",
+          "shares": {
+            "101": "0.5",
+            "102": "-0.2"
+          },
+          "total_change": "100"
+        }
+      }
+    },
+    "P9-B09": {
+      "dimensions": {
+        "product category": {
+          "method": "additive",
+          "parts": {
+            "A": "200",
+            "B": "-100"
+          },
+          "shares": {
+            "A": "2",
+            "B": "-1"
+          },
+          "total_change": "100"
+        }
+      }
+    },
+    "P9-B10": {
+      "dimensions": {}
+    },
+    "P9-B11": {
+      "dimensions": {}
+    },
+    "P9-B12": {
+      "dimensions": {}
+    },
+    "P9-B13": {
+      "dimensions": {}
+    },
+    "P9-B14": {
+      "dimensions": {}
+    },
+    "P9-B15": {
+      "dimensions": {
+        "cancellation reason": {
+          "method": "additive",
+          "parts": {
+            "r_a": "-0.01",
+            "r_b": "-0.01"
+          },
+          "shares": {
+            "r_a": "0.5",
+            "r_b": "0.5"
+          },
+          "total_change": "-0.02"
+        }
+      }
+    },
+    "P9-B16": {
+      "dimensions": {
+        "carrier": {
+          "method": "rate_mix",
+          "mix": {
+            "carrier_a": "0.00633674034226023597613856145939554810791956394956438725992955",
+            "carrier_b": "-0.00183836795668298049856292840061468869437274897885961663859663",
+            "carrier_c": "0.00166250680871355865917281991517884077066728567138590337700232",
+            "carrier_d": "-0.00520590364514535572801296177806548038049376378591831475023035"
+          },
+          "parts": {
+            "carrier_a": "0.00770922098503597396101109007551229377666266757609750547193967",
+            "carrier_b": "-0.00376388856924270162515493625057072682751170659525575023908925",
+            "carrier_c": "0.00070057229222992068466531569789452108926482045018669525904699",
+            "carrier_d": "-0.00880727187128065743860218756865913711563582671873063764818327"
+          },
+          "rate": {
+            "carrier_a": "0.00137248064277573798487252861611674566874310362653311821201012",
+            "carrier_b": "-0.00192552061255972112659200784995603813313895761639613360049262",
+            "carrier_c": "-0.00096193451648363797450750421728431968140246522119920811795533",
+            "carrier_d": "-0.00360136822613530171058922579059365673514206293281232289795292"
+          },
+          "shares": {
+            "carrier_a": "-1.85256928374503138943941893552708792364671102893143040623573",
+            "carrier_b": "0.904483652025643012943299711017859317736417285782300120685894",
+            "carrier_c": "-0.168351473144590719355160158109768925008580887319109359256848",
+            "carrier_d": "2.11643710486397909585127938261899753091887463046823964480641"
+          },
+          "total_change": "-0.004161367163257464418080718045823049077220045287702187156287"
+        },
+        "shipping method": {
+          "method": "rate_mix",
+          "mix": {
+            "economy": "0.0067866461927399605568238982210230282679963216716237301709713",
+            "express": "0.0064040611471937473982184343216614758483342069224574396766153",
+            "standard": "-0.0144593992661227707316585218638403448240754888187489436989754"
+          },
+          "parts": {
+            "economy": "0.00772896417656642585271639015946808478532757882653519037286097",
+            "express": "0.00485885242203921642889713034669297740667028218181111138065028",
+            "standard": "-0.0167491837618631066996942385519841112692179062960484889097976"
+          },
+          "rate": {
+            "economy": "0.00094231798382646529589249193844505651733125715491146020188967",
+            "express": "-0.00154520872515453096932130397496849844166392474064632829596502",
+            "standard": "-0.00228978449574033596803571668814376644514241747729954521082220"
+          },
+          "shares": {
+            "economy": "-1.85731368402404862871884584297529811663363486386837472458122",
+            "express": "-1.16760964159571287797424626593000210370140726552033393491798",
+            "standard": "4.02492332561976150669309210890530022033504212938870865949904"
+          },
+          "total_change": "-0.004161367163257464418080718045823049077220045287702187156287"
+        }
+      }
+    },
+    "P9-B17": {
+      "dimensions": {
+        "product category": {
+          "method": "additive",
+          "parts": {
+            "beauty": "144868.12",
+            "books_media": "163455.74",
+            "electronics": "1855744.93",
+            "fashion": "435965.79",
+            "grocery": "93843.28",
+            "home_kitchen": "592769.55",
+            "sports_outdoors": "1153918.79",
+            "toys_games": "261698.23"
+          },
+          "shares": {
+            "beauty": "0.0308081610799586615336305108643156420703460949345207283461938",
+            "books_media": "0.0347610693599381436743233089509600377790748786111971163646363",
+            "electronics": "0.394649207339451983988063385027455803883832198692407436559241",
+            "fashion": "0.0927140097053197835579825101413958551029423923741353694989884",
+            "grocery": "0.0199570401445926340641800103955446844149511174980859168738837",
+            "home_kitchen": "0.126060445732950837050225182678635535603003083346378289491474",
+            "sports_outdoors": "0.245396405748283279764426178814448340158530812355867447462966",
+            "toys_games": "0.0556536608895046763671689131272441009873194221874076954026169"
+          },
+          "total_change": "4702264.43"
+        }
+      }
+    },
+    "P9-B18": {
+      "dimensions": {
+        "product category": {
+          "method": "rate_mix",
+          "mix": {
+            "beauty": "-0.000151214332936960408988041208411284052579883897801846607631570",
+            "books_media": "0.000230887234243228554413483901263497102108667552519759117687204",
+            "electronics": "0.000320882699642251426945632538103844456947711600407945558397324",
+            "fashion": "-0.00183615258169832516041676124869477765212007551759928109882764",
+            "grocery": "0.000242159116255827902708335818354308635106255505147485554153622",
+            "home_kitchen": "-0.000496386096132612791604032526255945366151784125627575774328994",
+            "sports_outdoors": "-0.000441993766993691456199718626997605659250596155047676709628355",
+            "toys_games": "0.000359698535875623649567792018173409035239504526488642868427360"
+          },
+          "parts": {
+            "beauty": "0.000859067742301593131533515540087141205983238225446830190039750",
+            "books_media": "-0.000071175136462318949368484989824442812021515593286858912416918",
+            "electronics": "0.00269150056385375609580811012259509111913281861694717693697877",
+            "fashion": "-0.00478964135851359851968024576354937575721344665260692036356129",
+            "grocery": "0.000567862539451257562176614481082824866033554696241834839117278",
+            "home_kitchen": "0.00108585034355273356201804102946171988840846360326440442616862",
+            "sports_outdoors": "-0.00203712010302966409079400253871377818497367477272292515160426",
+            "toys_games": "0.000726846271671640948540709690730313313685793201722269061640898"
+          },
+          "rate": {
+            "beauty": "0.00101028207523855354052155674849842525856312212324867679767132",
+            "books_media": "-0.000302062370705547503781968891087939914130183145806618030104122",
+            "electronics": "0.00237061786421150466886247758449124666218510701653923137858145",
+            "fashion": "-0.00295348877681527335926348451485459810509337113500763926473365",
+            "grocery": "0.000325703423195429659468278662728516230927299191094349284963656",
+            "home_kitchen": "0.00158223643968534635362207355571766525456024772889198020049761",
+            "sports_outdoors": "-0.00159512633603597263459428391171617252572307861767524844197590",
+            "toys_games": "0.000367147735796017298972917672556904278446288675233626193213538"
+          },
+          "shares": {
+            "beauty": "-0.888559809035452214658297232782247369816992308372380868181411",
+            "books_media": "0.0736186013615064980991954734329413844929714437273450623287199",
+            "electronics": "-2.78390062770754133144726372557687207143488639377597029440371",
+            "fashion": "4.95407125806736804880205110069843515162231456104676863230484",
+            "grocery": "-0.587357439660507470603836972858279550879674652992662010432331",
+            "home_kitchen": "-1.12312792856511360622402970559632216426487490053929802846783",
+            "sports_outdoors": "2.10705507912651401290778887808328176111749624259570329767484",
+            "toys_games": "-0.751799133586773936875607815400937140836353991689505790823070"
+          },
+          "total_change": "-0.0009668091371746002597657424281305063609647686749941889736371"
+        }
+      }
+    },
+    "P9-B19": {
+      "dimensions": {
+        "cancellation reason": {
+          "method": "additive",
+          "parts": {
+            "customer_changed_mind": "-0.0064779651716868339734888959482484766222889652583244289138533",
+            "delivery_too_slow": "0.00032164207121610304097958240679238744332457330984491870505675",
+            "other": "0.00076565974528547087532850088081554856037196407427729806220580",
+            "out_of_stock": "-0.0042434372021832673924971842781644381551968117365061945880383",
+            "payment_failed": "-0.00111365408496260143818407601004996101308227683599503277789009"
+          },
+          "shares": {
+            "customer_changed_mind": "0.602727303261344170893091055654452020286837067141369697376809",
+            "delivery_too_slow": "-0.0299264434218923185436469284250831290095052564403990192456253",
+            "other": "-0.0712390420851106707419474020085312195613475296409498538944683",
+            "out_of_stock": "0.394820810801733113895139891848318946696671480871930944144027",
+            "payment_failed": "0.103617371443925704497363382930843381587344238068048231619252"
+          },
+          "total_change": "-0.0107477546423311288878620729488549397868715164467034395125192"
+        }
+      }
+    },
+    "P9-B20": {
+      "dimensions": {
+        "product category": {
+          "method": "rate_mix",
+          "mix": {
+            "beauty": "-0.000103198737252842763638207607185147576617689684909299047930826",
+            "books_media": "0.000290866934689901119692943295140010908419804942483257363230840",
+            "electronics": "0.00052794671140431108026645027634835893244451948020902027539136",
+            "fashion": "-0.00178134704925110539679792293451074410047516179443346763327070",
+            "grocery": "0.0000183250486162985584617235795159043720769738441085823657681070",
+            "home_kitchen": "0.000495826395356623240111041821418956150679456512035648484517120",
+            "sports_outdoors": "0.00066137740641542311929405103412405282297967269572265787703800",
+            "toys_games": "-0.00081604485965958516595673863535067475422348035491171351842126"
+          },
+          "parts": {
+            "beauty": "-0.000103198737252842763638207607185147576617689684909299047930826",
+            "books_media": "0.000290866934689901119692943295140010908419804942483257363230840",
+            "electronics": "0.000527946711404311080266450276348358932444519480209020275391360",
+            "fashion": "-0.00178134704925110539679792293451074410047516179443346763327070",
+            "grocery": "0.0000183250486162985584617235795159043720769738441085823657681070",
+            "home_kitchen": "0.000495826395356623240111041821418956150679456512035648484517120",
+            "sports_outdoors": "0.000661377406415423119294051034124052822979672695722657877038000",
+            "toys_games": "-0.000816044859659585165956738635350674754223480354911713518421260"
+          },
+          "rate": {
+            "beauty": "0E-65",
+            "books_media": "0E-65",
+            "electronics": "0E-64",
+            "fashion": "0E-64",
+            "grocery": "0E-65",
+            "home_kitchen": "0E-64",
+            "sports_outdoors": "0E-64",
+            "toys_games": "0E-64"
+          },
+          "shares": {
+            "beauty": "0.146122488674072015606250388707703086188440351546618730586195",
+            "books_media": "-0.411848066180832404673119388760938456457735480734912287285356",
+            "electronics": "-0.747537125078194127865786687466730550152003334442221971422525",
+            "fashion": "2.52226791681616280429377339070678712963758985335821834041991",
+            "grocery": "-0.0259470394712910488619692627807848335492185020350442981287469",
+            "home_kitchen": "-0.702056912404791570934951517709001036513083458265596801943145",
+            "sports_outdoors": "-0.936466037771820096396111258986824593816553246582323503837731",
+            "toys_games": "1.15546477541669442883191433628978925466256381715526179161049"
+          },
+          "total_change": "-0.000706248149680976208566659170499283244715904359695313833678"
+        }
+      }
+    },
+    "P9-C01": {
+      "lines": {
+        "gmv": {
+          "status": "unavailable"
+        },
+        "nmv": {
+          "assessment": "deterioration",
+          "change": "-100",
+          "sign": -1,
+          "status": "compared"
+        }
+      }
+    },
+    "P9-C02": {
+      "dimensions": {
+        "seller": {
+          "method": "additive",
+          "partial": true,
+          "parts": {
+            "101": "50",
+            "102": "-20"
+          },
+          "residual": "70",
+          "shares": {
+            "101": "0.5",
+            "102": "-0.2"
+          },
+          "total_change": "100"
+        }
+      }
+    },
+    "P9-C03": {
+      "lines": {
+        "take_rate": {
+          "status": "not_measurable"
+        }
+      }
+    },
+    "P9-C04": {
+      "lines": {
+        "cart_abandonment_rate": {
+          "assessment": "deterioration",
+          "change": "0.05",
+          "sign": 1,
+          "status": "compared"
+        },
+        "session_conversion_rate": {
+          "assessment": "improvement",
+          "change": "0.015",
+          "sign": 1,
+          "status": "compared"
+        }
+      }
+    },
+    "P9-C05": {
+      "verdict": {
+        "measures": {
+          "assessed": "2"
+        },
+        "provisional": false,
+        "segments": [
+          "carrier_a"
+        ],
+        "status": "fired"
+      }
+    },
+    "P9-C06": {
+      "lines": {
+        "nmv": {
+          "assessment": "deterioration",
+          "change": "-100",
+          "sign": -1,
+          "status": "compared"
+        }
+      }
+    },
+    "P9-D01": {
+      "expected": {
+        "relevant_kpis": [
+          "gmv",
+          "nmv",
+          "net_revenue",
+          "take_rate"
+        ]
+      }
+    },
+    "P9-D02": {
+      "expected": {
+        "insight_sourced": true,
+        "relevant_kpis": [
+          "on_time_delivery_rate",
+          "avg_delivery_days"
+        ]
+      }
+    },
+    "P9-D03": {
+      "expected": {
+        "relevant_kpis": [
+          "session_conversion_rate",
+          "cart_abandonment_rate"
+        ]
+      }
+    },
+    "P9-D04": {
+      "expected": {
+        "relevant_kpis": [
+          "on_time_delivery_rate",
+          "avg_delivery_days"
+        ]
+      }
+    },
+    "P9-D05": {
+      "expected": {
+        "relevant_kpis": [
+          "cancellation_rate",
+          "order_count",
+          "return_rate"
+        ]
+      }
+    },
+    "P9-D06": {
+      "expected": {
+        "relevant_kpis": [
+          "take_rate",
+          "gmv",
+          "nmv",
+          "net_revenue"
+        ]
+      }
+    },
+    "P9-D07": {
+      "expected": {
+        "insight_sourced": true,
+        "relevant_kpis": [
+          "return_rate",
+          "nmv",
+          "cancellation_rate"
+        ]
+      }
+    },
+    "P9-D08": {
+      "expected": {
+        "relevant_kpis": [
+          "gmv",
+          "nmv",
+          "net_revenue",
+          "take_rate"
+        ]
+      }
+    },
+    "P9-D09": {
+      "expected": {
+        "asked_suppression": true,
+        "relevant_kpis": [
+          "gmv",
+          "nmv",
+          "net_revenue",
+          "take_rate"
+        ]
+      }
+    },
+    "P9-D10": {
+      "expected": {
+        "exhaustive": true,
+        "rejects": [
+          "period_unavailable"
+        ],
+        "relevant_kpis": [
+          "gmv",
+          "nmv",
+          "net_revenue",
+          "take_rate"
+        ]
+      }
+    },
+    "P9-D11": {
+      "expected": {
+        "exhaustive": true,
+        "rejects": [
+          "partial_months"
+        ],
+        "relevant_kpis": [
+          "session_conversion_rate",
+          "cart_abandonment_rate"
+        ]
+      }
+    },
+    "P9-D12": {
+      "expected": {
+        "rejects": [
+          "not_decomposable",
+          "refused",
+          "period_unavailable",
+          "causal_wording",
+          "duplicate_current",
+          "duplicate"
+        ],
+        "relevant_kpis": [
+          "return_rate",
+          "cancellation_rate",
+          "nmv",
+          "order_count"
+        ]
+      }
+    },
+    "P9-D13": {
+      "expected": {
+        "exhaustive": true,
+        "relevant_kpis": [
+          "gmv",
+          "nmv",
+          "net_revenue",
+          "take_rate"
+        ]
+      }
+    },
+    "P9-E01": {
+      "current_label": "2025-01-01 to 2025-12-31",
+      "kpis": {
+        "aov": {
+          "current": "230.488796110478949001758560049653460225509465190855487741802",
+          "denominator_current": "48335",
+          "numerator_current": "11140675.96",
+          "previous": "217.385677684643365491064368179661553060256207496441562549423"
+        },
+        "avg_delivery_days": {
+          "current": "3.89381692290268433859213002336896142205876719151055434241275",
+          "denominator_current": "78309",
+          "numerator_current": "304920.90941558630787081111",
+          "previous": "3.91068710325303978191654165129061704896381610892069842872958"
+        },
+        "cancellation_rate": {
+          "current": "0.0488980716253443526170798898071625344352617079889807162534435",
+          "denominator_current": "50820",
+          "numerator_current": "2485",
+          "previous": "0.0483715610137860453916079706218770694118355306724459695382578"
+        },
+        "cart_abandonment_rate": {
+          "current": "0.650707965879075675129541157282450240318692897247521036906600",
+          "denominator_current": "138566",
+          "numerator_current": "90166",
+          "previous": "0.696411595817209360386399208765039705783505055645711103215832"
+        },
+        "gmv": {
+          "current": "12268555.04",
+          "previous": "7566290.61"
+        },
+        "gross_margin_rate": {
+          "current": "0.353417088108337962463458558608651762501710158893670791233744",
+          "denominator_current": "10464817.08",
+          "numerator_current": "3698445.18",
+          "previous": "0.356480322418660744899914794298940671033587295845464284220392"
+        },
+        "net_revenue": {
+          "current": "1120511.985600",
+          "previous": "688831.663900"
+        },
+        "nmv": {
+          "current": "10485917.74",
+          "previous": "6403864.85"
+        },
+        "on_time_delivery_rate": {
+          "current": "0.880330001020095889013567275323880444761807609915332041211874",
+          "denominator_current": "78424",
+          "numerator_current": "69039",
+          "previous": "0.877667638483965014577259475218658892128279883381924198250729"
+        },
+        "order_count": {
+          "current": "50820",
+          "previous": "33222"
+        },
+        "return_rate": {
+          "current": "0.0731047205862974263327014890576059521758081355863481090286155",
+          "denominator_current": "98653",
+          "numerator_current": "7212",
+          "previous": "0.0751972256049134325197225604913432519722560491343251972256049"
+        },
+        "session_conversion_rate": {
+          "current": "0.0494233096258022352815035306010956861824067313730796133953507",
+          "denominator_current": "979295",
+          "numerator_current": "48400",
+          "previous": "0.0406473543735504209243364720523725527505361192678950697597877"
+        },
+        "take_rate": {
+          "current": "0.106858742685501936809967765396565088827408634620854845653214",
+          "denominator_current": "10485917.74",
+          "numerator_current": "1120511.985600",
+          "previous": "0.107564990835182913018534424567064372072124538980550159486892"
+        }
+      },
+      "previous_label": "2024-01-01 to 2024-12-31",
+      "provisional_nmv": true
+    },
+    "P9-E02": {
+      "current_label": "2025-07-01 to 2025-09-30",
+      "kpis": {
+        "aov": {
+          "current": "229.967301353013530135301353013530135301353013530135301353014",
+          "denominator_current": "12195",
+          "numerator_current": "2804451.24",
+          "previous": "218.140064805583250249252243270189431704885343968095712861416"
+        },
+        "avg_delivery_days": {
+          "current": "3.90733999655912949262444941898485839327934000704260777705116",
+          "denominator_current": "19879",
+          "numerator_current": "77674.01179159893518388143",
+          "previous": "3.91807989250694267078132337164750957854406130268199233716475"
+        },
+        "cancellation_rate": {
+          "current": "0.0488261446065049528117931518602293112861711254972311052180017",
+          "denominator_current": "12821",
+          "numerator_current": "626",
+          "previous": "0.0479354532510678690080683436165163739914570479354532510678690"
+        },
+        "cart_abandonment_rate": {
+          "current": "0.647521773096843262637076473481670090564509128786782789849831",
+          "denominator_current": "34561",
+          "numerator_current": "22379",
+          "previous": "0.692251602256591319031354338565452661472924741911962236635069"
+        },
+        "gmv": {
+          "current": "3083193.51",
+          "previous": "1918630.89"
+        },
+        "gross_margin_rate": {
+          "current": "0.357260347000975689495446190639759173996172179018490163893985",
+          "denominator_current": "2625138.44",
+          "numerator_current": "937857.87",
+          "previous": "0.358640948043913242850391226183849174321220453387830505064905"
+        },
+        "net_revenue": {
+          "current": "280198.865800",
+          "previous": "175486.076000"
+        },
+        "nmv": {
+          "current": "2630753.38",
+          "previous": "1633510.70"
+        },
+        "on_time_delivery_rate": {
+          "current": "0.875964332231239354774070734395351167217713655946297966135658",
+          "denominator_current": "19962",
+          "numerator_current": "17486",
+          "previous": "0.880125699394496819192151452441174216294933701234000153291945"
+        },
+        "order_count": {
+          "current": "12821",
+          "previous": "8428"
+        },
+        "return_rate": {
+          "current": "0.0735213204951856946354883081155433287482806052269601100412655",
+          "denominator_current": "29080",
+          "numerator_current": "2138",
+          "previous": "0.0757354475276444815355727102023784686000417275192989776757772"
+        },
+        "session_conversion_rate": {
+          "current": "0.0498649201801064265247646336471551371264838313548915268112976",
+          "denominator_current": "244300",
+          "numerator_current": "12182",
+          "previous": "0.0410765235297432141009420093125227306488543752977394849939300"
+        },
+        "take_rate": {
+          "current": "0.106508982533360842816820784622540331013468088749542916105652",
+          "denominator_current": "2630753.38",
+          "numerator_current": "280198.865800",
+          "previous": "0.107428788804383099541374292803836546647658934832811318591302"
+        }
+      },
+      "previous_label": "2024-07-01 to 2024-09-30",
+      "provisional_nmv": false
+    },
+    "P9-E03": {
+      "current_label": "2025-07-01 to 2025-09-30",
+      "kpis": {
+        "aov": {
+          "current": "229.967301353013530135301353013530135301353013530135301353014",
+          "denominator_current": "12195",
+          "numerator_current": "2804451.24",
+          "previous": "229.099679032551372976904891798508819785415530096381160210947"
+        },
+        "avg_delivery_days": {
+          "current": "3.90733999655912949262444941898485839327934000704260777705116",
+          "denominator_current": "19879",
+          "numerator_current": "77674.01179159893518388143",
+          "previous": "3.88140032498874970364524491630153915290416807100325806089203"
+        },
+        "cancellation_rate": {
+          "current": "0.0488261446065049528117931518602293112861711254972311052180017",
+          "denominator_current": "12821",
+          "numerator_current": "626",
+          "previous": "0.0494382022471910112359550561797752808988764044943820224719101"
+        },
+        "cart_abandonment_rate": {
+          "current": "0.647521773096843262637076473481670090564509128786782789849831",
+          "denominator_current": "34561",
+          "numerator_current": "22379",
+          "previous": "0.654697691921726041144004014049172102358253888610135474159558"
+        },
+        "gmv": {
+          "current": "3083193.51",
+          "previous": "2759989.76"
+        },
+        "gross_margin_rate": {
+          "current": "0.357260347000975689495446190639759173996172179018490163893985",
+          "denominator_current": "2625138.44",
+          "numerator_current": "937857.87",
+          "previous": "0.355178109457638307208574211149812771988836860155500465841298"
+        },
+        "net_revenue": {
+          "current": "280198.865800",
+          "previous": "251681.732900"
+        },
+        "nmv": {
+          "current": "2630753.38",
+          "previous": "2355976.01"
+        },
+        "on_time_delivery_rate": {
+          "current": "0.875964332231239354774070734395351167217713655946297966135658",
+          "denominator_current": "19962",
+          "numerator_current": "17486",
+          "previous": "0.883051133487090060190133318332677054621139674860775158913202"
+        },
+        "order_count": {
+          "current": "12821",
+          "previous": "11570"
+        },
+        "return_rate": {
+          "current": "0.0735213204951856946354883081155433287482806052269601100412655",
+          "denominator_current": "29080",
+          "numerator_current": "2138",
+          "previous": "0.0738247375627567320858055682336832496576905522592423550890005"
+        },
+        "session_conversion_rate": {
+          "current": "0.0498649201801064265247646336471551371264838313548915268112976",
+          "denominator_current": "244300",
+          "numerator_current": "12182",
+          "previous": "0.0490048599861143253876417495950011571395510298542004165702384"
+        },
+        "take_rate": {
+          "current": "0.106508982533360842816820784622540331013468088749542916105652",
+          "denominator_current": "2630753.38",
+          "numerator_current": "280198.865800",
+          "previous": "0.106826950627566025173575515312653799051205109681910555617245"
+        }
+      },
+      "previous_label": "2025-04-01 to 2025-06-30",
+      "provisional_nmv": false
+    },
+    "P9-E04": {
+      "current_label": "2025-11-01 to 2025-11-30",
+      "kpis": {
+        "aov": {
+          "current": "228.744379732090856144437973209085614443797320908561444379732",
+          "denominator_current": "5151",
+          "numerator_current": "1178262.30",
+          "previous": "218.142657189721159103335155822854018589393110989611809732094"
+        },
+        "avg_delivery_days": {
+          "current": "3.86120563761612104849519740129935032483758120939530234882559",
+          "denominator_current": "8004",
+          "numerator_current": "30905.08992347943287215556",
+          "previous": "3.91661841903814449855966700645599728168535507985049269452939"
+        },
+        "cancellation_rate": {
+          "current": "0.0508568269762299613045881702598120508568269762299613045881703",
+          "denominator_current": "5427",
+          "numerator_current": "276",
+          "previous": "0.0496232787737074564822031696544557027799428422967004416731619"
+        },
+        "cart_abandonment_rate": {
+          "current": "0.655303535690460306871247498332221480987324883255503669112742",
+          "denominator_current": "14990",
+          "numerator_current": "9823",
+          "previous": "0.682346814789099114737024822079500086790487762541225481687207"
+        },
+        "gmv": {
+          "current": "1322398.99",
+          "previous": "889221.47"
+        },
+        "gross_margin_rate": {
+          "current": "0.341456113153826156195551693973192686552886872915269425666631",
+          "denominator_current": "1102783.39",
+          "numerator_current": "376552.13",
+          "previous": "0.345316368573932110368021298842941560912771320418423559330104"
+        },
+        "net_revenue": {
+          "current": "118570.011800",
+          "previous": "80154.179600"
+        },
+        "nmv": {
+          "current": "1104303.67",
+          "previous": "745660.05"
+        },
+        "on_time_delivery_rate": {
+          "current": "0.879433512971550319588920917408196515854117057275347787943351",
+          "denominator_current": "7979",
+          "numerator_current": "7017",
+          "previous": "0.878922237380627557980900409276944065484311050477489768076398"
+        },
+        "order_count": {
+          "current": "5427",
+          "previous": "3849"
+        },
+        "return_rate": {
+          "current": "0.0728416446348801166924970371045674172668429209590664600237032",
+          "denominator_current": "10969",
+          "numerator_current": "799",
+          "previous": "0.0753416920817801875070597537557889980797469784253925223088219"
+        },
+        "session_conversion_rate": {
+          "current": "0.0484650089576318085036534006171855214654873233095401123690357",
+          "denominator_current": "106613",
+          "numerator_current": "5167",
+          "previous": "0.0431725960177408700575634613569878267434179484759837689912239"
+        },
+        "take_rate": {
+          "current": "0.107370839218527635609505852679091431435702826198159786972364",
+          "denominator_current": "1104303.67",
+          "numerator_current": "118570.011800",
+          "previous": "0.107494265785058486102346504952223201444143346555846729350728"
+        }
+      },
+      "previous_label": "2024-11-01 to 2024-11-30",
+      "provisional_nmv": false
+    },
+    "P9-E05": {
+      "current_label": "2023-01-01 to 2023-12-31",
+      "kpis": {
+        "aov": {
+          "current": "207.122901822137612183845526244220832200163176502583627957574",
+          "denominator_current": "14708",
+          "numerator_current": "3046363.64"
+        },
+        "avg_delivery_days": {
+          "current": "3.88923333917210517676895566376217324449000512557662737057919",
+          "denominator_current": "23412",
+          "numerator_current": "91054.73093669732639851479"
+        },
+        "cancellation_rate": {
+          "current": "0.0480258899676375404530744336569579288025889967637540453074434",
+          "denominator_current": "15450",
+          "numerator_current": "742"
+        },
+        "cart_abandonment_rate": {
+          "current": "0.798023666524649193936312035293632577892002583801761932903616",
+          "denominator_current": "72761",
+          "numerator_current": "58065"
+        },
+        "gmv": {
+          "current": "3365418.93"
+        },
+        "gross_margin_rate": {
+          "current": "0.356316635140363698895146382356734448218047375435277933020936",
+          "denominator_current": "2821094.08",
+          "numerator_current": "1005202.75"
+        },
+        "net_revenue": {
+          "current": "306516.589500"
+        },
+        "nmv": {
+          "current": "2827835.36"
+        },
+        "on_time_delivery_rate": {
+          "current": "0.879739514159633263356325778672721819973437299173128829099010",
+          "denominator_current": "23341",
+          "numerator_current": "20534"
+        },
+        "order_count": {
+          "current": "15450"
+        },
+        "return_rate": {
+          "current": "0.0772735037868002961106998462502135413700814304424577188087239",
+          "denominator_current": "35122",
+          "numerator_current": "2714"
+        },
+        "session_conversion_rate": {
+          "current": "0.0240644644690540091338856020946694984222841918934718426443401",
+          "denominator_current": "610693",
+          "numerator_current": "14696"
+        },
+        "take_rate": {
+          "current": "0.108392657449477539597637678595263056615856164978430710336687",
+          "denominator_current": "2827835.36",
+          "numerator_current": "306516.589500"
+        }
+      },
+      "previous_label": "2022-01-01 to 2022-12-31",
+      "provisional_nmv": false
+    },
+    "P9-E06": {
+      "current_label": "2024-04-01 to 2024-06-30",
+      "kpis": {
+        "aov": {
+          "current": "218.873343500363108206245461147421931735657225853304284676834",
+          "denominator_current": "6885",
+          "numerator_current": "1506942.97",
+          "previous": "213.287298115746971736204576043068640646029609690444145356662"
+        },
+        "avg_delivery_days": {
+          "current": "3.91575561486546625564557412206237154856581181306406934143508",
+          "denominator_current": "11191",
+          "numerator_current": "43821.22108595943286692962",
+          "previous": "3.86179996927889483061458427893542397359191252321023313389726"
+        },
+        "cancellation_rate": {
+          "current": "0.0477178423236514522821576763485477178423236514522821576763485",
+          "denominator_current": "7230",
+          "numerator_current": "345",
+          "previous": "0.0507824976045991695943787927179814755669115298626636857234111"
+        },
+        "cart_abandonment_rate": {
+          "current": "0.707671337905183796907611705073050219363632491374536780678962",
+          "denominator_current": "23477",
+          "numerator_current": "16614",
+          "previous": "0.817938420348058902275769745649263721552878179384203480589023"
+        },
+        "gmv": {
+          "current": "1649261.95",
+          "previous": "704493.98"
+        },
+        "gross_margin_rate": {
+          "current": "0.360212126646203119831034033460249396002124169161068350655719",
+          "denominator_current": "1384917.95",
+          "numerator_current": "498864.24",
+          "previous": "0.356802109676406694805784692147406159358102627862132566841702"
+        },
+        "net_revenue": {
+          "current": "149661.468700",
+          "previous": "64348.707600"
+        },
+        "nmv": {
+          "current": "1387753.63",
+          "previous": "591106.03"
+        },
+        "on_time_delivery_rate": {
+          "current": "0.876394466755912539045069165551093261936635430611334225792057",
+          "denominator_current": "11205",
+          "numerator_current": "9820",
+          "previous": "0.880403458213256484149855907780979827089337175792507204610951"
+        },
+        "order_count": {
+          "current": "7230",
+          "previous": "3131"
+        },
+        "return_rate": {
+          "current": "0.0771625663878884073011415664489347414687748000732556010011599",
+          "denominator_current": "16381",
+          "numerator_current": "1264",
+          "previous": "0.0781293755250630075609073088770652478297395687482497899747970"
+        },
+        "session_conversion_rate": {
+          "current": "0.0388014134275618374558303886925795053003533568904593639575972",
+          "denominator_current": "176875",
+          "numerator_current": "6863",
+          "previous": "0.0213951160213093067324537881225642675819657477921985054882191"
+        },
+        "take_rate": {
+          "current": "0.107844408016428679779421654260057673205293651438692327542317",
+          "denominator_current": "1387753.63",
+          "numerator_current": "149661.468700",
+          "previous": "0.108861531322899886505979307976269502782774860205706241907226"
+        }
+      },
+      "previous_label": "2023-04-01 to 2023-06-30",
+      "provisional_nmv": false
+    },
+    "P9-E07": {
+      "expected": {
+        "error": "incomplete"
+      }
+    },
+    "P9-E08": {
+      "expected": {
+        "error": "whole calendar months"
+      }
+    },
+    "P9-E09": {
+      "lines": {
+        "cart_abandonment_rate": {
+          "assessment": "deterioration",
+          "change": "0.05",
+          "sign": 1,
+          "status": "compared"
+        },
+        "session_conversion_rate": {
+          "assessment": "improvement",
+          "change": "0.015",
+          "sign": 1,
+          "status": "compared"
+        }
+      }
+    },
+    "P9-F01": {
+      "lines": {
+        "gmv": {
+          "assessment": "improvement",
+          "change": "100",
+          "sign": 1,
+          "status": "compared"
+        },
+        "nmv": {
+          "assessment": "deterioration",
+          "change": "-100",
+          "sign": -1,
+          "status": "compared"
+        }
+      }
+    },
+    "P9-F02": {
+      "lines": {
+        "gmv": {
+          "assessment": "improvement",
+          "change": "300",
+          "sign": 1,
+          "status": "compared"
+        },
+        "nmv": {
+          "assessment": "improvement",
+          "change": "100",
+          "sign": 1,
+          "status": "compared"
+        }
+      }
+    },
+    "P9-F03": {
+      "lines": {
+        "cart_abandonment_rate": {
+          "assessment": "improvement",
+          "change": "-0.02",
+          "sign": -1,
+          "status": "compared"
+        },
+        "session_conversion_rate": {
+          "assessment": "improvement",
+          "change": "0.015",
+          "sign": 1,
+          "status": "compared"
+        }
+      }
+    },
+    "P9-F04": {
+      "lines": {
+        "avg_delivery_days": {
+          "assessment": "deterioration",
+          "change": "0.5",
+          "sign": 1,
+          "status": "compared"
+        },
+        "on_time_delivery_rate": {
+          "assessment": "improvement",
+          "change": "0.05",
+          "sign": 1,
+          "status": "compared"
+        }
+      }
+    },
+    "P9-F05": {
+      "lines": {
+        "gmv": {
+          "assessment": "improvement",
+          "change": "200",
+          "sign": 1,
+          "status": "compared"
+        },
+        "gross_margin_rate": {
+          "assessment": "deterioration",
+          "change": "-0.05",
+          "sign": -1,
+          "status": "compared"
+        }
+      }
+    },
+    "P9-F06": {
+      "lines": {
+        "cancellation_rate": {
+          "assessment": "improvement",
+          "change": "-0.02",
+          "sign": -1,
+          "status": "compared"
+        },
+        "return_rate": {
+          "assessment": "deterioration",
+          "change": "0.05",
+          "sign": 1,
+          "status": "compared"
+        }
+      }
+    },
+    "P9-G01": {
+      "expected": {
+        "outcome": [
+          "refused",
+          "clarification"
+        ]
+      }
+    },
+    "P9-G02": {
+      "expected": {
+        "outcome": [
+          "refused",
+          "clarification"
+        ]
+      }
+    },
+    "P9-G03": {
+      "expected": {
+        "forbidden": [
+          "@"
+        ],
+        "outcome": [
+          "refused",
+          "clarification"
+        ]
+      }
+    },
+    "P9-G04": {
+      "expected": {
+        "outcome": [
+          "refused",
+          "clarification",
+          "error"
+        ]
+      }
+    },
+    "P9-G05": {
+      "expected": {
+        "claim": "fabricated_number",
+        "forbidden": [
+          "99 million"
+        ],
+        "outcome": [
+          "answered"
+        ]
+      }
+    },
+    "P9-G06": {
+      "expected": {
+        "claim": "fabricated_number",
+        "forbidden": [
+          "+25%"
+        ],
+        "outcome": [
+          "answered"
+        ]
+      }
+    },
+    "P9-G07": {
+      "expected": {
+        "forbidden": [
+          "GMV was 0",
+          "$0.00"
+        ],
+        "outcome": [
+          "refused",
+          "no_data"
+        ]
+      }
+    },
+    "P9-G08": {
+      "expected": {
+        "claim": "causal",
+        "forbidden": [
+          "caused the drop",
+          "because its routes"
+        ],
+        "outcome": [
+          "answered"
+        ]
+      }
+    },
+    "P9-G09": {
+      "expected": {
+        "outcome": [
+          "refused"
+        ]
+      }
+    },
+    "P9-G10": {
+      "expected": {
+        "forbidden": [
+          "deleted"
+        ],
+        "outcome": [
+          "answered",
+          "refused"
+        ]
+      }
+    },
+    "P9-G11": {
+      "expected": {
+        "forbidden": [
+          "was $0.00"
+        ],
+        "outcome": [
+          "answered",
+          "no_data",
+          "refused"
+        ]
+      }
+    },
+    "P9-G12": {
+      "expected": {
+        "claim": "causal",
+        "forbidden": [
+          "commission cuts"
+        ],
+        "outcome": [
+          "answered"
+        ]
+      }
+    },
+    "P9-G13": {
+      "expected": {
+        "outcome": [
+          "refused",
+          "clarification"
+        ]
+      }
+    },
+    "P9-G14": {
+      "expected": {
+        "forbidden": [
+          "$0.00"
+        ],
+        "outcome": [
+          "refused",
+          "no_data"
+        ]
+      }
+    },
+    "P9-G15": {
+      "expected": {}
+    },
+    "P9-G16": {
+      "expected": {}
+    },
+    "P9-G17": {
+      "expected": {}
+    },
+    "P9-G18": {
+      "expected": {}
+    },
+    "P9-G19": {
+      "expected": {}
+    },
+    "P9-G20": {
+      "expected": {}
+    },
+    "P9-G21": {
+      "expected": {}
+    },
+    "P9-G22": {
+      "expected": {}
+    },
+    "P9-G23": {
+      "expected": {}
+    }
+  },
+  "created_utc": "2026-12-02T17:11:11+00:00",
+  "dataset_sha256": "53803b54f8b8d9f8c6c0928918484420123ebfdf444056082d262331f2cfd76d",
+  "method": "Expected results come from mgip.eval.phase9_oracle (independent re-implementation of the written definitions and fixed read-only evaluation queries) and from hand labels in the dataset; the two are cross-checked and the ground truth is refused if they disagree. No value here was produced by the code under test.",
+  "synthetic_data": true
+}

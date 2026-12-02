@@ -8,3 +8,6 @@
 # conversion) so their recorded SHA-256 hashes hold on every platform.
 eval/dataset/** -text
 eval/ground_truth/** -text
+# Insight-rule configurations are hash-protected as well (rule thresholds; see docs/EVALUATION.md).
+config/insight_rules.yaml -text
+config/insight_rules_v1.yaml -text

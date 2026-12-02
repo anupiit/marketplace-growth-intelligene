@@ -1,0 +1,39 @@
+# Phase 9B: deterministic insight rules — materiality thresholds (versioned).
+#
+# These are BUSINESS MATERIALITY screens, not statistical significance tests. No p-value or confidence
+# level is computed or implied. Values are strings so they load as exact decimals.
+# Rule definitions: docs/PHASE_9_DESIGN.md §6.3; calibration: docs/PHASE_9B_INSIGHT_ENGINE.md.
+# Changing any value requires bumping `version` (the version is part of every insight id).
+
+version: 1
+
+materiality:
+  # sums and counts (GMV, NMV, ...): both conditions must hold
+  amount:
+    min_relative_change: "0.05"        # |change| / |previous| >= 5 %
+    min_abs_share_of_larger: "0.01"    # |change| >= 1 % of the larger of the two period values
+  # KPI-level rates (conversion, abandonment, cancellation, take rate, ...): all must hold
+  rate:
+    min_abs_change_pp: "1.0"           # >= 1.0 percentage point
+    min_relative_change: "0.05"        # and >= 5 % relative
+    min_population: 500                # denominator in BOTH periods (count denominators only)
+  # one segment's rate (a carrier, a category)
+  segment_rate:
+    min_abs_change_pp: "2.0"
+    min_population: 200                # segment denominator in BOTH periods
+
+rules:
+  I01:   # GMV vs NMV divergence
+    min_relative_gap_pp: "5.0"         # |%change GMV - %change NMV|
+  I02:   # conversion improved while cart abandonment did not improve or stayed high
+    history_months: 12                 # trailing months before the current period
+  I03:   # seller concentration
+    top_n: 10
+    min_share: "0.50"                  # top-N share of GMV
+    min_share_change_pp: "3.0"         # increase of the top-N share
+    min_sellers_in_scope: 20
+  I06:   # cancellation-reason concentration
+    min_share_of_change: "0.50"
+
+# display order of fired insights (deterministic)
+priority: [I01, I04, I05, I03, I02, I06, I07]

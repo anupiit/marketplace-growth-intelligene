@@ -1,0 +1,63 @@
+# Phase 9B/9C: deterministic insight rules — materiality thresholds (versioned).
+#
+# These are BUSINESS MATERIALITY screens, not statistical significance tests. No p-value or confidence
+# level is computed or implied. Values are strings so they load as exact decimals.
+# Rule definitions: docs/PHASE_9_DESIGN.md §6.3; calibration: docs/PHASE_9B_INSIGHT_ENGINE.md (v1)
+# and docs/PHASE_9C_ROOT_CAUSE.md (v2). Changing any value requires bumping `version` (the version is
+# part of every insight id).
+#
+# Version history
+#   1  Phase 9B design values. Kept byte-identical in config/insight_rules_v1.yaml.
+#   2  Phase 9C, approved corrections only:
+#      P1  I01 judges the relative change of the NMV-to-GMV ratio (>= 5 %) instead of the
+#          percentage-point gap between the two relative changes (scale-sensitive in v1).
+#      P2  I04 and I05 judge only periods of at least 89 days (three calendar months), so no monthly
+#          alerts; the 200-observation segment minimum is unchanged.
+#      + the `diagnostics` section for Phase 9C root-cause exploration (no rule threshold).
+#   All other values are unchanged from version 1.
+
+version: 2
+
+materiality:
+  # sums and counts (GMV, NMV, ...): both conditions must hold
+  amount:
+    min_relative_change: "0.05"        # |change| / |previous| >= 5 %
+    min_abs_share_of_larger: "0.01"    # |change| >= 1 % of the larger of the two period values
+  # KPI-level rates (conversion, abandonment, cancellation, take rate, ...): all must hold
+  rate:
+    min_abs_change_pp: "1.0"           # >= 1.0 percentage point
+    min_relative_change: "0.05"        # and >= 5 % relative
+    min_population: 500                # denominator in BOTH periods (count denominators only)
+  # one segment's rate (a carrier, a category)
+  segment_rate:
+    min_abs_change_pp: "2.0"
+    min_population: 200                # segment denominator in BOTH periods (unchanged by P2)
+
+rules:
+  I01:   # NMV relative to GMV (P1)
+    criterion: nmv_gmv_ratio
+    min_ratio_change: "0.05"           # |relative change of NMV / GMV| >= 5 %
+  I02:   # conversion improved while cart abandonment did not improve or stayed high
+    history_months: 12                 # trailing months before the current period
+  I03:   # seller concentration
+    top_n: 10
+    min_share: "0.50"                  # top-N share of GMV
+    min_share_change_pp: "3.0"         # increase of the top-N share
+    min_sellers_in_scope: 20
+  I04:   # on-time delivery by carrier (P2)
+    min_period_days: 89                # both periods; months are out of scope
+  I05:   # return rate by category (P2)
+    min_period_days: 89
+  I06:   # cancellation-reason concentration
+    min_share_of_change: "0.50"
+
+# display order of fired insights (deterministic)
+priority: [I01, I04, I05, I03, I02, I06, I07]
+
+# Phase 9C root-cause exploration (design §7)
+diagnostics:
+  max_dimensions: 6                    # dimensions examined per KPI movement
+  max_template_calls: 12               # per diagnosis, including the headline
+  top_segments: 10                     # segments shown per dimension; the rest form a residual
+  contributors_shown: 3                # per direction (positive / negative) in the statements
+  days_min_abs_change: "0.25"          # materiality of a delivery-days headline (design §6.2)

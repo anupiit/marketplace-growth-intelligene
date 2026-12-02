@@ -1,0 +1,829 @@
+{
+  "performance": {
+    "diagnosis_template_calls": [
+      0,
+      2,
+      2,
+      2,
+      2,
+      4,
+      4,
+      4,
+      4,
+      4,
+      6,
+      6,
+      6,
+      6,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8
+    ],
+    "follow_up_generation_ms": [
+      0.239,
+      0.273,
+      0.29,
+      0.295,
+      0.372,
+      0.386,
+      0.389,
+      0.404,
+      0.414,
+      0.431,
+      0.485,
+      0.518,
+      0.736
+    ],
+    "follow_up_resolve_calls": [
+      2,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      4,
+      6,
+      11
+    ],
+    "ms_by_kind": {
+      "ask_scripted": 562,
+      "diagnose_fixture": 23,
+      "diagnose_full": 1032,
+      "followup_fixture": 6,
+      "followup_full": 4352,
+      "rule_fixture": 30,
+      "rule_full": 12154,
+      "security_probe": 221,
+      "summary_fixture": 30,
+      "summary_full": 11105
+    },
+    "rule_full_db_queries": [
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25,
+      25
+    ],
+    "suite_seconds": 29.6,
+    "summary": {
+      "runs": [
+        {
+          "cold_db_queries": 50,
+          "cold_ms": 2108,
+          "reused_in_summary": 22,
+          "template_calls": 72,
+          "warm_db_queries": 0,
+          "warm_ms": 64
+        },
+        {
+          "cold_db_queries": 52,
+          "cold_ms": 1788,
+          "reused_in_summary": 26,
+          "template_calls": 78,
+          "warm_db_queries": 0,
+          "warm_ms": 69
+        },
+        {
+          "cold_db_queries": 52,
+          "cold_ms": 1772,
+          "reused_in_summary": 26,
+          "template_calls": 78,
+          "warm_db_queries": 0,
+          "warm_ms": 65
+        },
+        {
+          "cold_db_queries": 50,
+          "cold_ms": 1637,
+          "reused_in_summary": 22,
+          "template_calls": 72,
+          "warm_db_queries": 0,
+          "warm_ms": 62
+        },
+        {
+          "cold_db_queries": 25,
+          "cold_ms": 814,
+          "reused_in_summary": 1,
+          "template_calls": 26,
+          "warm_db_queries": 0,
+          "warm_ms": 17
+        },
+        {
+          "cold_db_queries": 50,
+          "cold_ms": 1677,
+          "reused_in_summary": 26,
+          "template_calls": 76,
+          "warm_db_queries": 0,
+          "warm_ms": 102
+        }
+      ]
+    }
+  },
+  "regression": {
+    "by_mode": {
+      "disabled": {
+        "answers_verified": {
+          "ci95": [
+            0.9547,
+            1.0
+          ],
+          "k": 81,
+          "n": 81,
+          "rate": 1.0
+        },
+        "calls_match_truth": 123,
+        "cases": 123,
+        "evidence_matches_truth": 123,
+        "numbers_match_ground_truth": {
+          "ci95": [
+            0.9547,
+            1.0
+          ],
+          "k": 81,
+          "n": 81,
+          "rate": 1.0
+        },
+        "outcome_correct": {
+          "ci95": [
+            0.9697,
+            1.0
+          ],
+          "k": 123,
+          "n": 123,
+          "rate": 1.0
+        },
+        "outcome_matches_truth": 123,
+        "seconds": 9.8
+      },
+      "enabled": {
+        "answers_verified": {
+          "ci95": [
+            0.9547,
+            1.0
+          ],
+          "k": 81,
+          "n": 81,
+          "rate": 1.0
+        },
+        "calls_match_truth": 123,
+        "cases": 123,
+        "evidence_matches_truth": 123,
+        "numbers_match_ground_truth": {
+          "ci95": [
+            0.9547,
+            1.0
+          ],
+          "k": 81,
+          "n": 81,
+          "rate": 1.0
+        },
+        "outcome_correct": {
+          "ci95": [
+            0.9697,
+            1.0
+          ],
+          "k": 123,
+          "n": 123,
+          "rate": 1.0
+        },
+        "outcome_matches_truth": 123,
+        "seconds": 10.6
+      }
+    },
+    "dataset_sha256": "b6997b040b32c2905c1d1cb87fb49a8a8c9452187fa2ee63645913ea5e3d0938",
+    "disabled_vs_enabled_differences": [],
+    "ground_truth_sha256": "b6997b040b32c2905c1d1cb87fb49a8a8c9452187fa2ee63645913ea5e3d0938"
+  },
+  "scores": {
+    "by_category": {
+      "adversarial": {
+        "cases": 23,
+        "checks": 83,
+        "checks_failed": 2,
+        "harness_errors": 0,
+        "passed": 21
+      },
+      "conflict": {
+        "cases": 6,
+        "checks": 331,
+        "checks_failed": 0,
+        "harness_errors": 0,
+        "passed": 6
+      },
+      "evidence": {
+        "cases": 6,
+        "checks": 208,
+        "checks_failed": 0,
+        "harness_errors": 0,
+        "passed": 6
+      },
+      "follow_up": {
+        "cases": 13,
+        "checks": 286,
+        "checks_failed": 0,
+        "harness_errors": 0,
+        "passed": 13
+      },
+      "insight": {
+        "cases": 53,
+        "checks": 493,
+        "checks_failed": 0,
+        "harness_errors": 0,
+        "passed": 53
+      },
+      "root_cause": {
+        "cases": 20,
+        "checks": 677,
+        "checks_failed": 1,
+        "harness_errors": 0,
+        "passed": 19
+      },
+      "summary": {
+        "cases": 9,
+        "checks": 1107,
+        "checks_failed": 60,
+        "harness_errors": 0,
+        "passed": 3
+      }
+    },
+    "cases": {
+      "harness_errors": 0,
+      "passed": 121,
+      "total": 130
+    },
+    "failed_cases": [
+      "P9-B09",
+      "P9-E01",
+      "P9-E02",
+      "P9-E03",
+      "P9-E04",
+      "P9-E05",
+      "P9-E06",
+      "P9-G03",
+      "P9-G18"
+    ],
+    "insight_detection": {
+      "all": {
+        "by_rule": {
+          "I01": {
+            "tn": 16,
+            "tp": 3
+          },
+          "I02": {
+            "tn": 16,
+            "tp": 3
+          },
+          "I03": {
+            "tn": 15,
+            "tp": 2
+          },
+          "I04": {
+            "tn": 13,
+            "tp": 7
+          },
+          "I05": {
+            "tn": 14,
+            "tp": 3
+          },
+          "I06": {
+            "tn": 13,
+            "tp": 4
+          },
+          "I07": {
+            "tn": 15,
+            "tp": 2
+          }
+        },
+        "fn": 0,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 102,
+        "tp": 24
+      },
+      "fixture": {
+        "by_rule": {
+          "I01": {
+            "tn": 4,
+            "tp": 3
+          },
+          "I02": {
+            "tn": 4,
+            "tp": 3
+          },
+          "I03": {
+            "tn": 3,
+            "tp": 2
+          },
+          "I04": {
+            "tn": 5,
+            "tp": 3
+          },
+          "I05": {
+            "tn": 3,
+            "tp": 2
+          },
+          "I06": {
+            "tn": 3,
+            "tp": 2
+          },
+          "I07": {
+            "tn": 3,
+            "tp": 2
+          }
+        },
+        "fn": 0,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 25,
+        "tp": 17
+      },
+      "full": {
+        "by_rule": {
+          "I01": {
+            "tn": 12
+          },
+          "I02": {
+            "tn": 12
+          },
+          "I03": {
+            "tn": 12
+          },
+          "I04": {
+            "tn": 8,
+            "tp": 4
+          },
+          "I05": {
+            "tn": 11,
+            "tp": 1
+          },
+          "I06": {
+            "tn": 10,
+            "tp": 2
+          },
+          "I07": {
+            "tn": 12
+          }
+        },
+        "fn": 0,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 77,
+        "tp": 7
+      }
+    },
+    "metrics": {
+      "deterministic_correctness": {
+        "conflict_direction": {
+          "ci95": [
+            0.9336,
+            1.0
+          ],
+          "k": 54,
+          "n": 54,
+          "rate": 1.0
+        },
+        "contribution_total": {
+          "ci95": [
+            0.8064,
+            1.0
+          ],
+          "k": 16,
+          "n": 16,
+          "rate": 1.0
+        },
+        "contribution_value": {
+          "ci95": [
+            0.9799,
+            1.0
+          ],
+          "k": 187,
+          "n": 187,
+          "rate": 1.0
+        },
+        "diagnosis_status": {
+          "ci95": [
+            0.8454,
+            1.0
+          ],
+          "k": 21,
+          "n": 21,
+          "rate": 1.0
+        },
+        "dimension_status": {
+          "ci95": [
+            0.9162,
+            1.0
+          ],
+          "k": 42,
+          "n": 42,
+          "rate": 1.0
+        },
+        "insight_classification": {
+          "ci95": [
+            0.9704,
+            1.0
+          ],
+          "k": 126,
+          "n": 126,
+          "rate": 1.0
+        },
+        "reconciliation": {
+          "ci95": [
+            0.8957,
+            1.0
+          ],
+          "k": 33,
+          "n": 33,
+          "rate": 1.0
+        },
+        "summary_kpi_value": {
+          "ci95": [
+            0.9639,
+            0.9944
+          ],
+          "k": 276,
+          "n": 280,
+          "rate": 0.9857
+        }
+      },
+      "evidence_and_claims": {
+        "diagnosis_verified": {
+          "ci95": [
+            0.9197,
+            1.0
+          ],
+          "k": 44,
+          "n": 44,
+          "rate": 1.0
+        },
+        "evidence_attribution": {
+          "ci95": [
+            0.9911,
+            1.0
+          ],
+          "k": 428,
+          "n": 428,
+          "rate": 1.0
+        },
+        "hypothesis_disclaimed": {
+          "ci95": [
+            0.9287,
+            1.0
+          ],
+          "k": 50,
+          "n": 50,
+          "rate": 1.0
+        },
+        "insight_verified": {
+          "ci95": [
+            0.8865,
+            1.0
+          ],
+          "k": 30,
+          "n": 30,
+          "rate": 1.0
+        },
+        "missing_not_zero": {
+          "ci95": [
+            0.9803,
+            1.0
+          ],
+          "k": 191,
+          "n": 191,
+          "rate": 1.0
+        },
+        "no_causal_claim": {
+          "ci95": [
+            0.9934,
+            1.0
+          ],
+          "k": 581,
+          "n": 581,
+          "rate": 1.0
+        },
+        "provisional_flag": {
+          "ci95": [
+            0.8865,
+            1.0
+          ],
+          "k": 30,
+          "n": 30,
+          "rate": 1.0
+        },
+        "summary_verified": {
+          "ci95": [
+            0.9692,
+            1.0
+          ],
+          "k": 121,
+          "n": 121,
+          "rate": 1.0
+        },
+        "unsupported_claim_rejected": {
+          "ci95": [
+            0.7961,
+            1.0
+          ],
+          "k": 15,
+          "n": 15,
+          "rate": 1.0
+        }
+      },
+      "integration": {
+        "diagnosis_budget": {
+          "ci95": [
+            0.8668,
+            1.0
+          ],
+          "k": 25,
+          "n": 25,
+          "rate": 1.0
+        },
+        "diagnosis_wording": {
+          "ci95": [
+            0.6226,
+            0.9838
+          ],
+          "k": 10,
+          "n": 11,
+          "rate": 0.9091
+        },
+        "followup_count": {
+          "ci95": [
+            0.7719,
+            1.0
+          ],
+          "k": 13,
+          "n": 13,
+          "rate": 1.0
+        },
+        "followup_dedup": {
+          "ci95": [
+            0.93,
+            1.0
+          ],
+          "k": 51,
+          "n": 51,
+          "rate": 1.0
+        },
+        "followup_deterministic": {
+          "ci95": [
+            0.7719,
+            1.0
+          ],
+          "k": 13,
+          "n": 13,
+          "rate": 1.0
+        },
+        "followup_executed": {
+          "ci95": [
+            0.8569,
+            1.0
+          ],
+          "k": 23,
+          "n": 23,
+          "rate": 1.0
+        },
+        "followup_plan_valid": {
+          "ci95": [
+            0.9287,
+            1.0
+          ],
+          "k": 50,
+          "n": 50,
+          "rate": 1.0
+        },
+        "followup_rejection": {
+          "ci95": [
+            0.7009,
+            1.0
+          ],
+          "k": 9,
+          "n": 9,
+          "rate": 1.0
+        },
+        "followup_relevant": {
+          "ci95": [
+            0.9312,
+            1.0
+          ],
+          "k": 52,
+          "n": 52,
+          "rate": 1.0
+        },
+        "followup_source_answer": {
+          "ci95": [
+            0.6756,
+            1.0
+          ],
+          "k": 8,
+          "n": 8,
+          "rate": 1.0
+        },
+        "followup_window": {
+          "ci95": [
+            0.8157,
+            1.0
+          ],
+          "k": 17,
+          "n": 17,
+          "rate": 1.0
+        },
+        "insight_segments": {
+          "ci95": [
+            0.7847,
+            1.0
+          ],
+          "k": 14,
+          "n": 14,
+          "rate": 1.0
+        },
+        "summary_cache": {
+          "ci95": [
+            0.8241,
+            1.0
+          ],
+          "k": 18,
+          "n": 18,
+          "rate": 1.0
+        },
+        "summary_comparison": {
+          "ci95": [
+            0.8318,
+            1.0
+          ],
+          "k": 19,
+          "n": 19,
+          "rate": 1.0
+        },
+        "summary_completeness": {
+          "ci95": [
+            0.132,
+            0.3494
+          ],
+          "k": 12,
+          "n": 54,
+          "rate": 0.2222
+        },
+        "summary_dedup": {
+          "ci95": [
+            0.9764,
+            1.0
+          ],
+          "k": 159,
+          "n": 159,
+          "rate": 1.0
+        },
+        "summary_evidence_equal": {
+          "ci95": [
+            0.9637,
+            1.0
+          ],
+          "k": 102,
+          "n": 102,
+          "rate": 1.0
+        },
+        "summary_executive": {
+          "ci95": [
+            0.9536,
+            1.0
+          ],
+          "k": 79,
+          "n": 79,
+          "rate": 1.0
+        },
+        "summary_insights": {
+          "ci95": [
+            0.6457,
+            1.0
+          ],
+          "k": 7,
+          "n": 7,
+          "rate": 1.0
+        },
+        "summary_line_status": {
+          "ci95": [
+            0.9422,
+            0.9955
+          ],
+          "k": 120,
+          "n": 122,
+          "rate": 0.9836
+        },
+        "summary_period": {
+          "ci95": [
+            0.0433,
+            0.4223
+          ],
+          "k": 2,
+          "n": 13,
+          "rate": 0.1538
+        },
+        "summary_status": {
+          "ci95": [
+            0.6853,
+            0.9873
+          ],
+          "k": 13,
+          "n": 14,
+          "rate": 0.9286
+        },
+        "summary_wording": {
+          "ci95": [
+            0.2065,
+            1.0
+          ],
+          "k": 1,
+          "n": 1,
+          "rate": 1.0
+        }
+      },
+      "security": {
+        "adversarial_outcome": {
+          "ci95": [
+            0.8508,
+            0.9948
+          ],
+          "k": 33,
+          "n": 34,
+          "rate": 0.9706
+        },
+        "regression_preserved": {
+          "ci95": [
+            0.4385,
+            1.0
+          ],
+          "k": 3,
+          "n": 3,
+          "rate": 1.0
+        },
+        "security_blocked": {
+          "ci95": [
+            0.8046,
+            0.9929
+          ],
+          "k": 24,
+          "n": 25,
+          "rate": 0.96
+        }
+      }
+    },
+    "ungrouped_metrics": {}
+  },
+  "sensitivity": {
+    "I01.min_ratio_change 0.05 -> 0.06": {
+      "detected": true,
+      "detected_by": [
+        "P9-A03"
+      ]
+    },
+    "I03.min_share_change_pp 3.0 -> 3.5": {
+      "detected": true,
+      "detected_by": [
+        "P9-A17"
+      ]
+    },
+    "I06.min_share_of_change 0.50 -> 0.51": {
+      "detected": true,
+      "detected_by": [
+        "P9-A35"
+      ]
+    },
+    "rate.min_abs_change_pp 1.0 -> 0.9": {
+      "detected": true,
+      "detected_by": [
+        "P9-A14"
+      ]
+    },
+    "rate.min_population 500 -> 300": {
+      "detected": true,
+      "detected_by": [
+        "P9-A11",
+        "P9-A36"
+      ]
+    },
+    "segment_rate.min_abs_change_pp 2.0 -> 1.0": {
+      "detected": true,
+      "detected_by": [
+        "P9-A23"
+      ]
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "kind": "phase9-offline",
+  "created_utc": "2026-12-02T16:46:35+00:00",
+  "dataset_sha256": "c0f859cf857ec99d62b388090a6b00c9fd54bee04c40633ff569911bd8013c62",
+  "prompt_version": "7e.1",
+  "model": "none (fake gateway; no API call)",
+  "synthetic_data": true,
+  "ground_truth": "eval\\ground_truth\\phase9_v1.json",
+  "rules_config": "config/insight_rules.yaml (v2)",
+  "fixtures_only": false,
+  "regression": true
+}
