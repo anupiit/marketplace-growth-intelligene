@@ -4,3 +4,7 @@
 *.sql text eol=lf
 *.pbix binary
 *.parquet binary
+# Protected evaluation datasets and ground truth: stored byte-for-byte (no line-ending
+# conversion) so their recorded SHA-256 hashes hold on every platform.
+eval/dataset/** -text
+eval/ground_truth/** -text

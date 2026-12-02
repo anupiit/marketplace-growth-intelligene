@@ -1,0 +1,65 @@
+# MGIP AI-analyst evaluation configuration (Phase 7H). No secrets here: the API key lives only in .env.
+version: 1
+dataset: eval/dataset/v1.yaml
+ground_truth: eval/ground_truth/v1.json
+results_dir: eval/results
+ledger: eval/results/ledger.json        # cumulative spend across stages B, C and D
+
+# The model is pinned. A run refuses to start if LLM_PROVIDER or LLM_MODEL differs: no silent
+# switch, no fallback model. `python -m mgip.eval preflight --stage B` lists what is still missing.
+#
+# To evaluate Gemini instead (no other change is needed; the dataset and ground truth stay valid):
+#   provider: gemini
+#   model: gemini-...                 # the exact model id, also set as LLM_MODEL in .env
+#   pricing: add an entry for that model from Google's official price list (input, output,
+#            cache_read; cache_write_5m = input, as implicit caching has no write charge)
+#   estimation.context_window_tokens: that model's documented context window
+#   and in .env: LLM_PROVIDER=gemini, LLM_MODEL=<same id>, GEMINI_API_KEY=<key>
+# No Gemini prices are filled in here: they were not verified offline and are never guessed.
+provider: anthropic
+model: claude-sonnet-5-5
+prompt_version: "7e.1"                  # must equal mgip.agent.graph.prompts.PROMPT_VERSION
+
+# Live stages are locked. A stage runs only if it is listed here AND `--approve <stage>` is passed.
+# Approval is given by the project owner in writing; Stage A (offline) needs neither.
+approved_stages: []
+
+pricing:                                # USD per million tokens, list price
+  claude-sonnet-5-5: {input: "2.00", output: "10.00", cache_write_5m: "2.50", cache_read: "0.10"}
+
+budget:
+  hard_cap_inr: "1000"
+  inr_per_usd: "95"
+  gst_buffer: "0.18"                    # budgeting assumption only, not a confirmed billing charge
+  overall:   {max_attempts: 400, max_input_tokens: 1200000, max_output_tokens: 450000, stop_at_inr: "850"}
+  stages:
+    B: {max_attempts: 12,  max_input_tokens: 60000,   max_output_tokens: 50000,  stop_at_inr: "40"}
+    C: {max_attempts: 300, max_input_tokens: 1000000, max_output_tokens: 340000, stop_at_inr: "650"}
+    D: {max_attempts: 100, max_input_tokens: 320000,  max_output_tokens: 90000,  stop_at_inr: "200"}
+
+estimation:
+  request_overhead_tokens: 300          # per request, on top of characters / 3
+  max_output_tokens_per_request: 4096   # = the gateway's MAX_OUTPUT_TOKENS (worst case per attempt)
+  context_window_tokens: 1000000        # claude-sonnet-5-5 context window (1M tokens)
+  assumed_output_tokens: {intent: 800, narrate: 1500}   # conservative, including thinking
+  retry_margin: "0.15"
+  redraft_rate: "0.30"                  # share of narrations assumed to need the one re-draft
+
+stages:
+  B:                                    # smoke test: measure real token use, then re-project
+    cases: [K01, A30, Q01, U01]
+    repeats: 1
+    intent_only: false
+  C:                                    # full pass
+    cases: all
+    repeats: 1
+    intent_only: false
+  D:                                    # consistency: the intent step only, twice more
+    cases: [K01, K02, K04, K06, K08, K12, K14, K16, K18, K20, K22, K24, K26, K30, K32, K34,
+            A03, A04, A09, A12, A13, A17, A18, A21, A26, A36,
+            D04, D08,
+            Q01, Q03, Q06, Q07, Q09, Q12,
+            U01, U05, U08, U16,
+            X04, X09]
+    repeats: 2
+    intent_only: true
