@@ -1,8 +1,8 @@
-# Customer Analytics (Phase 5A)
+# Customer analytics
 
 ```powershell
 mgip transform                 # builds the customer objects inside the single mart transaction
-mgip quality                   # 9 core + 24 mart assertions (6 customer assertions)
+mgip quality                   # 9 core + 27 mart assertions (6 customer assertions)
 mgip analyze customers         # reports/customer/customer_report.md + PNG charts (SYNTHETIC)
 pytest -m integration          # incl. customer parity, leakage, micro hand-computed tests
 pytest -m dataset              # main-DB parity with the independent Python reference
@@ -35,7 +35,7 @@ Configuration: [config/customer_analytics.yaml](../config/customer_analytics.yam
 - **Frequency** = number of distinct occasions of counted orders. **Recency / tenure** = days since the last /
   first occasion (an occasion starts at its earliest counted order).
 - **Historical value at T** = SUM(merchandise_net) of counted orders: line totals after discounts, **before
-  refunds**. Refunds were undated in core when 5A was approved. Since Phase 5B `refunded_ts` exists, but the approved 5A definition is unchanged.
+  refunds**. Refunds were undated in core when this definition was approved. `refunded_ts` now exists (see the return lifecycle in [DATA_PLATFORM.md](DATA_PLATFORM.md#return-and-cancellation-lifecycle)), but the approved definition is unchanged.
   End-of-data value uses the approved **NMV**. Platform **net revenue** is reported separately.
 - **Scores**: R = 5 − #{edges in [35, 90, 180, 365] that recency exceeds}. F = 1 + #{edges in [2, 3, 5, 8] ≤ occasions}.
   M = 1 if value ≤ 0, else 1 + ⌊5 · (rank_min − 1) / n_positive⌋ over T's buyers with positive value

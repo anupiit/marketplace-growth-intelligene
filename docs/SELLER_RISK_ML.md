@@ -1,4 +1,4 @@
-# Seller-Risk Machine Learning (Phase 5C)
+# Seller-risk machine learning
 
 > **SYNTHETIC DATA.** Model metrics measure how well the generator's own assumptions can be
 > recovered. They do **not** establish real marketplace predictive performance. Generator
@@ -47,7 +47,7 @@ Every value uses only events **strictly before T**:
 - **Window W:** lines ordered in [T − 90 d, T).
 - **Line events:** cancellations, shipping, delivery, return requests and rejections, and verified
   reviews count only if timestamped before T.
-- **Legacy rows:** lifecycle rows without dates follow the Phase 5B rule.
+- **Legacy rows:** lifecycle rows without dates follow the legacy-row rule ([DATA_PLATFORM.md](DATA_PLATFORM.md#return-and-cancellation-lifecycle)).
 - **Recomputed, not copied:** data-end flags are recomputed from timestamps.
 - **`policy_*` columns:** the approved point-in-time rule metrics at T. The tier itself is never a
   feature.

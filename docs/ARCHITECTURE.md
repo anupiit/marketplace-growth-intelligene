@@ -1,7 +1,13 @@
 # Marketplace Growth & Intelligence Platform — Technical Architecture
 
-Status: **Phase 5C (seller-risk machine learning) complete**, awaiting approval. See [SELLER_RISK_ML.md](SELLER_RISK_ML.md). Phase 5B: [RETURN_LIFECYCLE.md](RETURN_LIFECYCLE.md), [MIGRATIONS.md](MIGRATIONS.md).
-Details: [DATA_GENERATION.md](DATA_GENERATION.md), [DATA_LOADING.md](DATA_LOADING.md), [DATA_MART.md](DATA_MART.md), [CUSTOMER_ANALYTICS.md](CUSTOMER_ANALYTICS.md).
+This document describes the architecture of the final system. Details live in the component
+documents: [DATA_PLATFORM.md](DATA_PLATFORM.md), [AI_ANALYST.md](AI_ANALYST.md),
+[AGENT_SQL_SECURITY.md](AGENT_SQL_SECURITY.md), [CUSTOMER_ANALYTICS.md](CUSTOMER_ANALYTICS.md),
+[SELLER_RISK_ML.md](SELLER_RISK_ML.md), [POWERBI.md](POWERBI.md), [OPERATIONS.md](OPERATIONS.md)
+and [EVALUATION.md](EVALUATION.md).
+
+Not done by the implementer: opening and refreshing the report in Power BI Desktop, and any
+live-LLM evaluation.
 
 ---
 
@@ -15,11 +21,12 @@ Details: [DATA_GENERATION.md](DATA_GENERATION.md), [DATA_LOADING.md](DATA_LOADIN
   **mart** (star schema) layer for BI and the AI agent.
 - 17 formally defined KPIs ([config/kpi_definitions.yaml](../config/kpi_definitions.yaml)), each with
   its business meaning, numerator, denominator, grain, NULL handling and edge cases. The schema is
-  validated by `mgip.analytics.kpi_catalog`.
+  validated by `mgip.analytics.kpi_catalog` ([DATA_PLATFORM.md](DATA_PLATFORM.md#the-17-governed-kpis)).
 - Analyses: retention/cohorts, seller performance and risk, product/pricing, cancellations/returns/SLA.
 - Power BI dashboards on top of the mart.
-- A LangGraph "AI Business Analyst" that turns natural-language questions into **validated, read-only
-  SQL**, runs it, and writes recommendations that are grounded in the rows it got back.
+- A LangGraph "AI Business Analyst" that reads a question into a structured intent, runs only
+  **approved, validated, read-only query templates**, computes every number in code and verifies the
+  wording against that evidence ([AI_ANALYST.md](AI_ANALYST.md)).
 
 **Non-goals (deliberately excluded to avoid unnecessary complexity)**
 
@@ -50,21 +57,21 @@ computed from the database, and the README says plainly that the findings descri
  │ Faker         │ <run_id>/    │ rule checks)             │           │   │  4. transform (sql/marts)    │
  └───────────────┘              └──────────────────────────┘           │   ▼                             │
                                                                         │  mart  (star schema + aggs)    │
-                                                                        │  ops   (pipeline runs, agent   │
-                                                                        │         audit log)             │
+                                                                        │  ops   (pipeline runs, loads,  │
+                                                                        │         agent grants)          │
                                                                         └──┬──────────┬───────────┬──────┘
                                                 5. quality (sql/quality)   │          │           │
                                                                             │          │           │
               ┌─────────────────────────────────────┐   SQLAlchemy (app)    │          │           │
               │ 6. analytics + ml (pandas/sklearn)  │ ◄─────────────────────┘          │           │
-              │  -> reports/figures, mart.*_scores  │ ─── writes scores back ─────────►│           │
+              │  -> reports/, mart.ml_* registry    │ ─── writes predictions ─────────►│           │
               └─────────────────────────────────────┘                                  │           │
-                                                                     Npgsql (bi_reader)│           │
+                                                                     Npgsql (mgip_bi)  │           │
               ┌─────────────────────────────────────┐ ◄────────────────────────────────┘           │
               │ 7a. Power BI Desktop (Import mode)  │                                              │
               └─────────────────────────────────────┘                                              │
-              ┌─────────────────────────────────────┐  SQLAlchemy (agent_reader, read-only)        │
-              │ 7b. Streamlit UI -> LangGraph agent │ ◄────────────────────────────────────────────┘
+              ┌─────────────────────────────────────┐  SQLAlchemy (mgip_agent, read-only)          │
+              │ 7b. Streamlit app -> AI analyst     │ ◄────────────────────────────────────────────┘
               │      -> LLM provider (configurable) │
               └─────────────────────────────────────┘
 ```
@@ -76,59 +83,76 @@ computed from the database, and the README says plainly that the findings descri
 | Generator → files | Parquet via PyArrow (schema contract in `mgip.generation.schema`) | n/a | `data/raw/<run_id>/` plus `manifest.json` (seed, profile, row counts, config hash, per-file SHA-256) |
 | Python → PostgreSQL (load) | SQLAlchemy 2 + psycopg 3 `COPY` | `mgip_app` (owner of `core`, `mart`, `ops`) | One transaction per load; fails atomically |
 | Python → PostgreSQL (transform) | Ordered `.sql` files executed by `mgip.pipeline` | `mgip_app` | Idempotent `DROP … / CREATE …` |
-| Python analytics → PostgreSQL | `pandas.read_sql` over SQLAlchemy | `mgip_app` | ML scores are written back to `mart` so Power BI and the agent can use them |
+| Python analytics → PostgreSQL | `pandas.read_sql` over SQLAlchemy | `mgip_app` | ML predictions are written to the `mart.ml_*` registry and exposed to Power BI through `bi_*` views |
 | Power BI → PostgreSQL | Built-in PostgreSQL connector (Npgsql), **Import** mode | `mgip_bi` (SELECT on `mart` only, read-only) | 100k orders fits comfortably in Import mode, and Import is faster than DirectQuery |
-| Streamlit → LangGraph | In-process Python call | n/a | UI holds no DB or LLM logic |
-| LangGraph → PostgreSQL | SQLAlchemy | `mgip_agent` (SELECT on `mart` only; role-level `default_transaction_read_only=on`, `statement_timeout`) | Defense in depth, see §7 |
-| LangGraph → LLM | LangChain `init_chat_model(provider, model)` | API key from env | Provider and model are switchable via `LLM_PROVIDER` / `LLM_MODEL` |
-| Agent → audit log | Insert into `ops.agent_query_log` | `mgip_app` (separate engine) | The agent role itself can never write |
+| Streamlit → backend facade | In-process Python call (`mgip.app.services.backend`) | n/a | UI holds no SQL, credentials or KPI arithmetic |
+| Semantic service → PostgreSQL | 59 approved templates → sqlglot validator → read-only executor (SQLAlchemy/psycopg) | `mgip_agent` (column-level allowlist; read-only transaction; `statement_timeout`) | Defense in depth, see [AGENT_SQL_SECURITY.md](AGENT_SQL_SECURITY.md) |
+| LangGraph → LLM | Official `anthropic` SDK (`messages.parse`, structured outputs) behind `LlmGateway` | API key from `.env` (`SecretStr`) | Model via `LLM_MODEL`; offline `FakeGateway` for tests and guided mode |
+| Agent → audit log | Append-only JSONL `logs/agent_audit.jsonl` (rotated at 10 MB, 5 backups) | n/a (local file) | Question hash only, credential scrubbing; the agent role never writes to the database |
+
+
+### 2a. Platform dependency map
+
+```
+config/*.yaml + .env ──► Settings (pydantic-settings, SecretStr)
+                                   │
+mgip generate (seeded NumPy, Parquet + manifest, dataset_fingerprint)
+  └─► mgip validate (pandera + relational/business checks, report required by load)
+        └─► mgip load (mgip_app, one transaction, COPY → core)
+              └─► mgip transform (one transaction: mart dims/facts/aggs, KPI views, customer + seller
+                  risk marts, bi_* views, agent views, 27 mart assertions, agent grants; rolls back on failure)
+                    ├─► mgip quality (core + mart assertions) / mgip healthcheck
+                    ├─► mgip analyze customers · mgip ml train / predict (registry in mart)
+                    ├─► Power BI (mgip_bi, Import, mart.bi_* + KPI views; reconcile.py 17/17)
+                    └─► SQL executor (mgip_agent: allowlisted columns, validated SQL, read-only, timeout, caps)
+                          └─► semantic service (KPI catalog + business catalog + 59 templates)
+                                └─► analysis (exact Decimal ops, decomposition) → evidence
+                                      └─► verify + compose (placeholders, caveats, disclaimer, fallback)
+LlmGateway (Anthropic | Gemini | Fake) ─► LangGraph: validate → intent → resolve → templates → analysis → narrate → verify
+                                      └─► AgentResponse + JSONL audit (logs/agent_audit.jsonl)
+Streamlit (127.0.0.1) ─► AnalystBackend ─► (semantic service via the runtime wiring | Analyst)
+```
+
+The end-to-end test `tests/integration/test_e2e_platform.py` exercises this whole chain on the test
+database, from the seeded generator to a verified answer rendered by the Streamlit analyst screen.
 
 ---
 
 ## 3. Repository structure
 
+
 ```
 .
-├── README.md
-├── pyproject.toml                 # deps, extras, ruff/pytest/mypy config, CLI entry point
-├── .env.example                   # every config key; copy to .env
-├── docker-compose.yml             # PostgreSQL 16 (+ init script)
-├── docker/postgres/init/          # roles, schemas, grants (runs on first container start)
-├── config/
-│   ├── data_generation.yaml       # generator profiles + documented behavioral assumptions
-│   ├── kpi_definitions.yaml       # single source of truth for KPI semantics + attribution rules
-│   └── seller_risk_rules.yaml     # rule-based seller risk thresholds (policy, not a model)
-├── data/                          # git-ignored
-│   ├── raw/<run_id>/              # generated Parquet + manifest.json
-│   ├── processed/                 # validation reports
-│   └── exports/                   # optional CSV extracts
+├── README.md, pyproject.toml, .env.example, docker-compose.yml, .pre-commit-config.yaml
+├── docker/postgres/init/          # roles, schemas, grants (first container start)
+├── config/                        # data_generation, kpi_definitions, seller_risk_rules, seller_risk_ml,
+│                                  # customer_analytics, agent_allowlist, agent_business_catalog,
+│                                  # agent_query_templates/ (59), insight_rules (+ v1)
 ├── sql/
-│   ├── ddl/                       # core + ops schema DDL (tables, PK/FK/CHECK, indexes)
-│   ├── marts/                     # NN_*.sql star-schema builds, executed in order
-│   ├── kpis/                      # one view per KPI family (mart.v_kpi_*)
-│   └── quality/                   # assertion queries: each must return 0 rows
+│   ├── ddl/                       # core + ops DDL and versioned migrations 001–006
+│   ├── rollback/                  # manual rollback scripts (004, 006)
+│   ├── marts/, kpis/              # star schema, aggregates, customer + risk + ML objects, v_kpi_* views
+│   ├── bi/, agent/                # Power BI presentation views, AI-analyst context views
+│   └── quality/core, quality/mart # 9 core + 27 mart assertions (each must return 0 rows)
 ├── src/mgip/
-│   ├── config/                    # Settings, logging setup
-│   ├── db/                        # engine factory (per role), SQL file runner, COPY helpers
-│   ├── generation/                # synthetic data entities + orchestration
-│   ├── validation/                # pandera schemas, referential and business-rule checks
-│   ├── pipeline/                  # load -> transform -> quality, run tracking
-│   ├── analytics/                 # KPI, cohort, seller, product, fulfillment analyses
-│   ├── ml/                        # churn propensity, seller risk scoring
-│   ├── viz/                       # matplotlib/seaborn chart helpers (consistent styling)
-│   ├── agent/                     # LangGraph state, nodes, SQL guard, semantic layer, prompts
-│   ├── cli.py                     # `mgip generate|validate|load|transform|quality|analyze`
-│   └── healthcheck.py             # environment + DB role verification
-├── app/                           # Streamlit AI analyst UI
-├── powerbi/                       # .pbix, theme JSON, DAX measure catalog, screenshots
-├── notebooks/                     # exploratory only; nothing production depends on notebooks
-├── reports/figures/               # generated charts (git-ignored)
-├── tests/
-│   ├── unit/                      # no DB/LLM needed
-│   └── integration/               # marked `integration`, need a running PostgreSQL
-└── docs/
-    └── ARCHITECTURE.md            # this file
+│   ├── config/, db/, generation/, validation/, pipeline/, utils/, viz/
+│   ├── analytics/                 # KPI catalog loader, attribution and KPI references, customer analytics
+│   ├── ml/seller_risk/            # features, training, registry, prediction
+│   ├── agent/                     # sql/ (security), semantic/ (catalog, templates), analysis/ + verify + compose,
+│   │                              # llm/ + graph/ + audit (gateway, workflow), intel/ (insights, diagnosis, follow-ups, summary)
+│   ├── app/                       # Streamlit app: main, screens, components, services
+│   ├── eval/                      # evaluation harnesses
+│   ├── cli.py                     # `mgip init-db|generate|validate|load|transform|quality|analyze|ml|app|healthcheck`
+│   └── healthcheck.py
+├── powerbi/                       # MGIP.pbip (generated) and build/ (generator, source check, reconciliation)
+├── eval/                          # evaluation config, datasets, ground truth, selected result runs
+├── reports/                       # generated customer and ML reports
+├── scripts/demo_offline.py
+├── tests/unit, tests/integration  # `-m integration` (test DB) and `-m dataset` (loaded FULL DB)
+└── docs/                          # see the documentation table in README.md
 ```
+
+Generated data (`data/`), trained models (`models/`) and the audit log (`logs/`) are git-ignored.
 
 ### Module responsibilities
 
@@ -139,176 +163,44 @@ computed from the database, and the README says plainly that the findings descri
 | `mgip.generation` | Produce reproducible synthetic DataFrames from a seed and a profile | Touch the database |
 | `mgip.validation` | Check schema, types, nullability, ranges, FK integrity and temporal rules; emit a report | Modify data silently |
 | `mgip.pipeline` | Orchestrate load, transform and quality steps; record `ops.pipeline_runs` | Generate data |
-| `mgip.analytics` | Compute KPIs and analyses from `mart` and return DataFrames | Hardcode results or thresholds without config |
-| `mgip.ml` | Train and evaluate models with time-based splits; persist scores and metrics | Report metrics it didn't compute |
-| `mgip.viz` | Chart builders that take DataFrames and return Figures | Query the database |
-| `mgip.agent` | LangGraph workflow: intent, schema context, SQL generation, guard, execute, analyze, answer | Execute any SQL that skipped the guard |
-| `app/` | Streamlit presentation layer | Contain SQL or prompts |
+| `mgip.analytics` | KPI catalog, independent Python references, customer analytics | Hardcode results or thresholds without config |
+| `mgip.ml` | Train and evaluate the seller-risk models with chronological splits; registry; prediction | Report metrics it didn't compute |
+| `mgip.agent` | Approved-template query path, exact analysis, verification, LLM gateway, LangGraph workflow, advanced business intelligence | Execute SQL outside the validated template path |
+| `mgip.app` | Streamlit presentation layer over the backend facade | Contain SQL, credentials or KPI arithmetic |
+| `mgip.eval` | Offline evaluation harnesses and the locked live stages | Use model output as ground truth |
 
 ---
 
 ## 4. Data model
 
-### 4.1 Schemas
-
 | Schema | Purpose | Owner | Readers |
 |---|---|---|---|
-| `core` | Cleaned, normalized source-of-truth tables with full constraints | `mgip_app` | `mgip_app` |
-| `mart` | Star schema, aggregates, KPI views, ML scores | `mgip_app` | `mgip_bi`, `mgip_agent` |
-| `ops` | `pipeline_runs`, `data_quality_results`, `schema_migrations` (Phase 3); `agent_query_log` (Phase 7) | `mgip_app` | `mgip_app` |
+| `core` | Normalized source-of-truth tables (11) with PK, FK, UNIQUE and CHECK constraints | `mgip_app` | `mgip_app` |
+| `mart` | Star schema, aggregates, KPI views, customer and seller-risk objects, ML registry, `bi_*` and agent views | `mgip_app` | `mgip_bi` (all), `mgip_agent` (allowlisted objects and columns only) |
+| `ops` | Pipeline runs, loads, quality results, schema migrations, agent grants | `mgip_app` | `mgip_app` |
 
-I dropped a separate `raw`/`staging` schema on purpose. The Parquet files under `data/raw/<run_id>/`
-already are the immutable raw layer, and validation runs before load. Adding another schema would only
-duplicate data.
+Key modelling choices:
+- **Marketplace grain.** One order can contain several sellers, so `seller_id` sits on order items
+  and shipments, not on orders; order money is rolled up from lines, never re-joined.
+- **Money** is `NUMERIC` (never float) and timestamps are `TIMESTAMPTZ` in UTC.
+- **Enumerations** are `TEXT` with `CHECK` constraints.
+- **No separate raw schema:** the validated Parquet run is the immutable raw layer.
 
-### 4.2 Core tables (`core`)
-
-```
-categories ─┐
-            ├──< products >──── sellers
-            │        │             │
-customers ──┼──< orders ──< order_items >─┘
-    │       │      │  │          │  │
-    │       │      │  │          │  └──< returns
-    │       │      │  │          └──o< reviews >── customers, products, sellers
-    └──< sessions ─┘  ├──< payments
-                      └──< shipments >── sellers
-
-  ──<  one-to-many        ──o<  optional (nullable FK)
-```
-
-| Table | Grain / PK | Key columns | Foreign keys |
-|---|---|---|---|
-| `categories` | `category_id` | `category_name`, `parent_category_id`, `commission_rate` | `parent_category_id → categories` (nullable) |
-| `customers` | `customer_id` | `signup_ts`, `country`, `region`, `city`, `acquisition_channel`, `marketing_opt_in` | — |
-| `sellers` | `seller_id` | `seller_name`, `onboarded_ts`, `country`, `region`, `seller_tier`, `primary_category_id` | `primary_category_id → categories` |
-| `products` | `product_id` | `product_name`, `brand`, `list_price`, `unit_cost`, `weight_g`, `created_ts`, `is_active` | `seller_id → sellers`, `category_id → categories` |
-| `sessions` | `session_id` | `session_start_ts`, `session_end_ts`, `channel`, `device_type`, `landing_page_type`, `pages_viewed`, `added_to_cart`, `is_bounce`, `is_bot_traffic` | `customer_id → customers` (nullable: anonymous) |
-| `orders` | `order_id` | `order_ts`, `order_status`, `currency`, `items_subtotal`, `discount_amount`, `shipping_fee`, `tax_amount`, `total_amount`, `promo_code`, `cancelled_ts`, `cancellation_reason` | `customer_id → customers`, `session_id → sessions` (nullable) |
-| `order_items` | `order_item_id` | `quantity`, `unit_price`, `unit_cost_snapshot`, `discount_amount`, `line_total` | `order_id → orders`, `product_id → products`, `seller_id → sellers` |
-| `payments` | `payment_id` | `payment_method`, `payment_status`, `amount`, `installments`, `attempted_ts`, `paid_ts` | `order_id → orders` |
-| `shipments` | `shipment_id` (one per seller per order) | `carrier`, `shipping_method`, `shipped_ts`, `promised_delivery_date`, `delivered_ts`, `shipment_status` | `order_id → orders`, `seller_id → sellers` |
-| `returns` | `return_id` | `requested_ts`, `return_reason`, `return_status`, `refund_amount`, `received_ts`, `approved_ts`, `rejected_ts`, `refunded_ts`, `lifecycle_version` (core-2.1.0) | `order_item_id → order_items` |
-| `reviews` | `review_id` | `rating`, `review_text`, `review_ts`, `verified_purchase` | `order_item_id → order_items` (nullable), `customer_id → customers`, `product_id → products`, `seller_id → sellers` |
-
-#### `core.reviews` constraints
-
-| Column | Type | Constraint |
-|---|---|---|
-| `review_id` | `BIGINT` | `PRIMARY KEY` |
-| `order_item_id` | `BIGINT NULL` | FK → `order_items`. Partial `UNIQUE` index `WHERE order_item_id IS NOT NULL` (at most one review per purchased line) |
-| `customer_id` | `BIGINT NOT NULL` | FK → `customers` |
-| `seller_id` | `BIGINT NOT NULL` | Composite FK `(product_id, seller_id) → products(product_id, seller_id)`, so the product really belongs to that seller |
-| `product_id` | `BIGINT NOT NULL` | Composite FK `(order_item_id, product_id, seller_id) → order_items(order_item_id, product_id, seller_id)`, so a verified review matches its line (MATCH SIMPLE skips it when `order_item_id` is NULL) |
-| `rating` | `SMALLINT NOT NULL` | `CHECK (rating BETWEEN 1 AND 5)` |
-| `review_text` | `TEXT NULL` | `CHECK (review_text IS NULL OR length(review_text) BETWEEN 1 AND 5000)`, so empty strings become NULL during validation |
-| `review_ts` | `TIMESTAMPTZ NOT NULL` | — |
-| `verified_purchase` | `BOOLEAN NOT NULL` | `CHECK (verified_purchase = (order_item_id IS NOT NULL))` |
-
-The composite FKs need supporting unique keys: `UNIQUE (product_id, seller_id)` on `products` and
-`UNIQUE (order_item_id, product_id, seller_id)` on `order_items`. Two rules span tables and can't be
-CHECK constraints. They are enforced in `mgip.validation` and asserted in `sql/quality`:
-
-- `reviews.customer_id` equals the customer of the order that contains `order_item_id`, for verified reviews;
-- `review_ts` falls on or after the line's shipment `delivered_ts`, for verified reviews.
-
-Only **verified** reviews feed seller metrics (defect rate, risk). Unverified reviews can't be tied to
-a fulfilled order, so they appear only in product rating views, clearly labeled.
-
-Design notes:
-
-- **Marketplace modeling.** One order can contain items from several sellers. `seller_id` sits on
-  `order_items` and `shipments`, not on `orders`, so seller metrics and SLA are attributed correctly.
-- **Price snapshots.** `order_items.unit_price` and `unit_cost_snapshot` capture values at purchase
-  time, so later price changes don't rewrite history.
-- **Money** is `NUMERIC(12,2)` (never float), and timestamps are `TIMESTAMPTZ` in UTC.
-- **Enumerations** (`order_status`, `payment_method`, …) are `TEXT` with `CHECK` constraints rather
-  than PostgreSQL `ENUM` types, which makes them easier to evolve and easier for Power BI and the LLM
-  to read.
-- **Temporal integrity** is enforced with `CHECK` constraints where it involves a single row (e.g.
-  `delivered_ts >= shipped_ts`). Cross-table rules (shipment after order) are checked in `validation`
-  and `sql/quality`.
-- **Indexes** go on every FK and on the main time columns (`orders.order_ts`, `sessions.session_start_ts`).
-
-### 4.3 Mart (`mart`) — star schema for Power BI and the agent
-
-| Object | Type | Grain |
-|---|---|---|
-| `dim_date` | dimension | calendar day (with week, month, quarter, holiday flags) |
-| `dim_customer` | dimension | customer (+ `cohort_month`, first-order attributes) |
-| `dim_seller` | dimension | seller |
-| `dim_product` | dimension | product (category hierarchy flattened) |
-| `fct_orders` | fact | order (GMV, net revenue, discount, status flags, first-order flag) |
-| `fct_order_items` | fact | order line (revenue, cost, margin, commission, return flag) |
-| `fct_sessions` | fact | session (funnel flags: cart, converted) |
-| `fct_shipments` | fact | shipment (lead time, delivery days, on-time flag, late days) |
-| `fct_returns` | fact | return (refund, reason, days to return) |
-| `fct_reviews` | fact | review (rating, verified flag, days after delivery, negative flag) |
-| `agg_customer_cohorts` | aggregate | cohort_month × months_since_first_order |
-| `agg_seller_monthly` | aggregate | seller × month scorecard |
-| `agg_daily_kpis` | aggregate | day (additive components per KPI period date) |
-| `seller_risk_rule_tiers` | rule-based policy | seller × monthly snapshot (point-in-time trailing window) |
-| `kpi_params`, `seller_risk_thresholds` | build parameters | filled from config at transform time |
-| `v_kpi_*`, `v_kpi_summary` | views | KPI families + one row per KPI (implemented in Phase 4, see DATA_MART.md) |
-| `seller_risk_scores`, `customer_churn_scores` | ML output (Phase 5) | seller / customer, with `model_version` and `scored_at` |
-
-Power BI relates every fact to the dimensions through single-direction, many-to-one relationships on
-surrogate-free natural keys. The IDs are already clean integers, so surrogate keys would add complexity
-without any benefit.
-
-### 4.4 Conversion attribution (sessions → orders)
-
-The rules are defined once, in `config/kpi_definitions.yaml#conversion_attribution`. They are
-implemented as an executable spec in
-[src/mgip/analytics/attribution.py](../src/mgip/analytics/attribution.py) and pinned by
-`tests/unit/test_attribution.py`. The Phase 2 generator and the Phase 4 `mart.fct_sessions` SQL must
-follow the same rules, and Phase 4 reconciles the SQL output against the Python reference on
-generated data.
-
-**Model: checkout session.** Each order records the session in which checkout happened
-(`orders.session_id`). No multi-touch or cross-session credit is given. This is the simplest model
-that is unambiguous and auditable, and channel-level multi-touch attribution is out of scope.
-
-| Concept | Rule |
-|---|---|
-| **Eligible session** | Valid start timestamp, `session_end_ts` NULL or ≥ start, and `is_bot_traffic = false`. Bounced sessions are eligible. |
-| **Attribution window** | `session_start_ts ≤ order_ts ≤ COALESCE(session_end_ts, session_start_ts) + 30 min`, inclusive. This covers checkouts that finish after the session times out. |
-| **Attributed order** | Has a `session_id` pointing to an eligible session, falls inside the window, and either the session is anonymous or `session.customer_id = order.customer_id`. Order status is ignored (measured at placement). |
-| **Converted session** | An eligible session with ≥ 1 attributed order. |
-| **Multiple orders per session** | The session counts **once** as converted. Its orders still count individually in order KPIs, and `orders_per_converted_session` is reported separately. |
-| **Anonymous sessions** | `customer_id IS NULL`. Eligible, in the denominator, and able to convert (guest checkout or login at checkout). The customer-match rule is skipped, and `fct_sessions.resolved_customer_id` is taken from the first attributed order. |
-| **Unattributed orders** | No `session_id`, unknown session, bot session, outside the window, or customer mismatch. They still count in every order KPI, are excluded from the conversion numerator, and the reason is recorded, which yields an **attribution coverage** metric. |
-| **Period assignment** | By `session_start_ts` (UTC day). A session that starts at 23:55 and converts at 00:03 counts on the first day. |
-| **Conversion rate denominator** | All eligible sessions that start in the period. |
-
-The generator stays consistent through `data_generation.yaml#assumptions.attribution`:
-`checkout_delay_minutes_max` must be ≤ the attribution window, bot sessions never convert, and about
-3% of orders deliberately lack a valid session link so the coverage path gets exercised. A
-cross-config unit test enforces the window constraint.
+Tables, grains, constraints, the conversion-attribution rules and the mart objects are documented
+in [DATA_PLATFORM.md](DATA_PLATFORM.md).
 
 ---
 
 ## 5. Data pipeline
 
-| Step | Command (planned) | Input → Output | Failure behavior |
-|---|---|---|---|
-| 1. Generate | `mgip generate --profile full` | config + seed → `data/raw/<run_id>/*.parquet`, `manifest.json` | Fails if a profile is invalid |
-| 2. Validate | `mgip validate --run-id …` | Parquet → `data/processed/<run_id>/validation_report.json` | Non-zero exit on any error-level violation; nothing gets loaded |
-| 3. Load | `mgip load --run-id …` | Parquet → `core.*` (truncate + `COPY` in FK order, single transaction) | Rolls back completely; `ops.pipeline_runs.status='failed'` |
-| 4. Transform | `mgip transform` | `core` → `mart` (runs `sql/marts/NN_*.sql`, then `sql/kpis/*.sql`) | Rolls back per file set; logs the failing file |
-| 5. Quality | `mgip quality` | `sql/quality/*.sql` → `ops.data_quality_results` | Non-zero exit if any assertion returns rows (e.g. mart GMV ≠ core GMV) |
-| 6. Analyze | `mgip analyze` | `mart` → `reports/figures/*`, `mart.*_scores` | Logs and skips nothing silently |
-| — | `mgip run-all --profile full` | Steps 1–5 | Stops at the first failing step |
+`mgip generate` → `mgip validate` → `mgip load` → `mgip transform` → `mgip quality`, then the
+optional `mgip analyze customers` and `mgip ml train` / `predict`.
+- Generation is seeded and byte-reproducible (`manifest.json`, `dataset_fingerprint`).
+- Loading and the mart rebuild each run in **one transaction** and roll back completely on failure.
+- 203 generation checks, validation checks, 9 core and 27 mart assertions guard every step.
 
-Reproducibility: the same `profile` + `RANDOM_SEED` + config hash produces byte-identical Parquet. The
-`manifest.json` records all three, and `ops.pipeline_runs` stores the `run_id`.
-
-### Volume (`full` profile, configurable)
-
-~100,000 orders, ~240k order items, ~35k customers, ~1,200 sellers, ~8,000 products, ~2.5M sessions
-(roughly 4% conversion), ~50k reviews, plus payments, shipments and returns. Actual counts for each run
-are recorded in its `manifest.json`. Everything loads in well under a
-minute via `COPY`. The `dev` profile is about 10% of that size, for fast iteration and tests.
+Commands, volumes and failure behaviour: [DATA_PLATFORM.md](DATA_PLATFORM.md); measured timings:
+[OPERATIONS.md](OPERATIONS.md).
 
 ---
 
@@ -321,41 +213,21 @@ minute via `COPY`. The `dev` profile is about 10% of that size, for fast iterati
 | Sellers | Scorecard (GMV, cancellation, late shipment, return, defect rate), Pareto concentration, risk tiering | `agg_seller_monthly`, `fct_shipments` |
 | Product & pricing | Category mix, margin distribution, discount depth vs. conversion/return, price-band analysis | `fct_order_items`, `dim_product` |
 | Fulfillment | SLA attainment by carrier/method/region, delivery-time distribution, cancellation and return reasons | `fct_shipments`, `fct_returns`, `fct_orders` |
-| ML | (a) customer churn propensity (logistic regression / gradient boosting, time-based split); (b) seller risk prediction (§6.2) | features from `mart` |
+| ML | Seller-risk prediction (§6.2). A customer churn model was **not** trained: forward churn labels exist for analysis only | features from `mart` |
 
 ML rules: time-based train/test splits only (no leakage), a baseline model always reported next to the
 real one, and the metrics written to `reports/` are produced by the code at run time.
 
 ### 6.1 KPI catalog
 
-[config/kpi_definitions.yaml](../config/kpi_definitions.yaml) defines 17 KPIs. Each one records its
-business meaning, formula, aggregation type, numerator, denominator, unit, direction, grain, period
-date, sources, NULL handling and edge cases. Shared vocabulary lives in `shared_definitions`: order
-statuses, seller-fault reasons, the handling SLA, the return window and minimum volumes. A KPI
-therefore never redefines "cancelled" or "seller fault" in its own way.
+17 KPIs are defined once in [config/kpi_definitions.yaml](../config/kpi_definitions.yaml) and
+implemented as `mart.v_kpi_*` views. Every ratio is pooled (Σ numerator / Σ denominator), metrics
+that depend on later events use maturity rules (immature cells are NULL, not zero), and the values
+are reconciled with an independent Python reference and with Power BI. Definitions, the value-KPI
+comparison (GMV, NMV, net revenue, take rate, AOV) and maturity rules:
+[DATA_PLATFORM.md](DATA_PLATFORM.md#the-17-governed-kpis).
 
-Value KPIs are separated on purpose:
-
-| KPI | What it answers | Includes cancellations? | Discounts | Refunds |
-|---|---|---|---|---|
-| `gmv` | How much did customers try to buy? | yes | before | not deducted |
-| `nmv` | How much merchandise was kept and paid for? | no | after | deducted |
-| `net_revenue` | What did the **platform** earn? (commission on NMV) | no | after | deducted (commission reversed) |
-| `take_rate` | What share of NMV does the platform keep? | — | — | — |
-| `aov` | How big is a typical successful basket? | no (denominator also non-cancelled) | after | **not** deducted (pair with `return_rate`) |
-
-Changes from the Phase 1 draft, made in this review:
-
-- `nmv` added.
-- `net_revenue` redefined as platform commission revenue, because it previously overlapped with NMV.
-- `marketplace_commission_revenue` replaced by `take_rate`.
-- `repeat_purchase_rate` became `repeat_purchase_rate_90d`, which controls for right-censoring.
-- `customer_lifetime_value_12m` renamed `customer_nmv_12m`, so the name says what is actually measured.
-- `seller_defect_rate` now includes negative verified reviews.
-
-**Maturity rules.** Metrics that depend on events after the order (returns, refunds, repeat
-purchases, retention, 12-month value) either restrict their denominator to fully observed units or
-return NULL for immature cells. This keeps recent periods from looking artificially good.
+---
 
 ### 6.2 Seller risk: rule-based classification vs ML prediction
 
@@ -373,14 +245,16 @@ truth about real sellers.
 | **Evaluation** | It isn't "accurate" or "inaccurate", because it is a policy. Validation consists of: unit tests for every rule boundary; tier distribution and month-to-month tier stability; a check that every tier assignment lists its triggering metrics; sensitivity of tier counts to ±20% threshold changes. | Time-based split (train on earlier snapshots, test on the latest, with a 90-day gap so label windows don't overlap). Metrics: PR-AUC (primary, because classes are imbalanced), ROC-AUC, precision@k (k = sellers a review team could inspect), Brier score and calibration curve. The model must beat both baselines on the test split to be reported as useful. |
 | **Limitations** | Thresholds are policy choices, not learned or benchmarked. Hard cut-offs mean a seller at 11.9% vs 12.1% defect rate gets a different tier. Ignores trend and seasonality. Small-volume sellers are noisy even above `min_lines`. | The label is derived from the same metrics as the features, so autocorrelation flatters the scores. Only ~1,200 sellers, and panel rows of one seller are correlated. Class imbalance. Feedback loops in a real deployment (interventions change outcomes) aren't modeled. On synthetic data, performance mostly measures how strongly the generator's latent seller quality drives outcomes (§6.3). |
 
-Rule-based tiers are implemented in `mart.seller_risk_rule_tiers` (Phase 4). They are strictly point-in-time:
+Rule-based tiers are implemented in `mart.seller_risk_rule_tiers`. They are strictly point-in-time:
 historical snapshots use only events observed before the snapshot. Out-of-stock defects are charged only on
-single-seller orders, and the handling clock starts when the order is shippable (see DATA_MART.md). The ML
+single-seller orders, and the handling clock starts when the order is shippable (see [DATA_PLATFORM.md](DATA_PLATFORM.md#mart-star-schema-and-kpis)). The ML
 label and features must reuse these as-of definitions.
 
-Both outputs land in `mart.seller_risk_scores` with columns that keep them apart (`rule_tier`,
-`rule_reasons`, `ml_probability`, `ml_model_version`, `snapshot_date`). Power BI and the agent show
-them as separate fields, and the agent's prompt forbids presenting `ml_probability` as a certainty.
+As built: rule tiers live in `mart.seller_risk_rule_tiers`; ML predictions in the
+`mart.ml_predictions` registry (logistic regression and random forest were trained; logistic
+regression was selected). `mart.bi_seller_risk_latest` shows both side by side, as separate fields,
+for Power BI. The AI analyst has no approved template for ML probabilities. Details and results:
+[SELLER_RISK_ML.md](SELLER_RISK_ML.md).
 
 ### 6.3 Synthetic data limitations
 
@@ -406,107 +280,143 @@ attribution rules; reproducibility; dashboard and agent behavior; and that the m
 splits, baselines, maturity filters) is implemented correctly.
 
 Enforcement: every report and dashboard page carries a "synthetic data" label. Model reports print the
-caveat above next to their metrics. The agent's answer schema includes a mandatory `caveats` field
-that states the data is synthetic.
+caveat above next to their metrics. Every AI-analyst answer carries the catalog's synthetic-data
+caveat and disclaimer; the verifier rejects an answer without them (rules V08, V09).
 
 ---
 
 ## 7. AI Business Analyst (LangGraph)
 
-### 7.1 Graph
-
-```
-          ┌──────────────┐
-question ─► classify      │── out_of_scope / unsafe ──► refuse_politely ──► END
-          └──────┬───────┘
-                 ▼
-          ┌──────────────┐  semantic layer: curated tables, columns, joins and KPI
-          │ build_context│  definitions (generated from the mart + kpi_definitions.yaml)
-          └──────┬───────┘
-                 ▼
-          ┌──────────────┐
-          │ generate_sql │◄────────────────┐  (max AGENT_MAX_SQL_RETRIES)
-          └──────┬───────┘                 │
-                 ▼                         │ error message fed back
-          ┌──────────────┐  reject         │
-          │ validate_sql │─────────────────┤
-          └──────┬───────┘                 │
-                 ▼                         │
-          ┌──────────────┐  DB error       │
-          │ execute_sql  │─────────────────┘
-          └──────┬───────┘
-                 ▼
-          ┌──────────────┐  deterministic pandas summary: totals, shares,
-          │ analyze      │  period-over-period deltas (no LLM arithmetic)
-          └──────┬───────┘
-                 ▼
-          ┌──────────────┐  structured output: answer, key_numbers[], recommendations[],
-          │ write_answer │  caveats[]; every key number must trace to a result cell
-          └──────┬───────┘
-                 ▼
-          ┌──────────────┐
-          │ verify_claims│── mismatch ──► write_answer (once) ──► else return with warning
-          └──────┬───────┘
-                 ▼
-         log to ops.agent_query_log ──► END
-```
-
-State (`TypedDict`): `question`, `intent`, `schema_context`, `sql`, `sql_attempts`, `validation_error`,
-`result_df` (bounded), `analysis`, `answer`, `trace_id`.
-
-### 7.2 SQL safety layers (defense in depth)
-
-1. **Database role.** `mgip_agent` only has `USAGE` on `mart` and `SELECT` on its objects. No access
-   to `core` or `ops`, and no write privileges anywhere.
-2. **Session settings.** At the role level: `default_transaction_read_only = on`,
-   `statement_timeout`, `search_path = mart`. The engine also opens every transaction read-only.
-3. **AST validation** with `sqlglot` (PostgreSQL dialect):
-   - exactly one statement, and the root must be `SELECT` (CTEs allowed);
-   - no DDL, DML, `COPY`, `SET`, `CALL`, `DO`, or `INTO`;
-   - every referenced table must be in the allowlisted schemas (`AGENT_ALLOWED_SCHEMAS`);
-   - a function denylist (`pg_sleep`, `pg_read_file`, `lo_*`, `dblink*`, `pg_terminate_backend`,
-     `set_config`, …).
-4. **Result bounds.** A `LIMIT` of `AGENT_MAX_ROWS` is injected or tightened, and the fetch is capped
-   again in Python.
-5. **Audit.** Every question, SQL attempt, validation verdict, row count, latency and model name goes
-   to `ops.agent_query_log`, written by the app role.
-6. **Prompt-injection hygiene.** Data values from query results are passed to the LLM as clearly
-   delimited data, never as instructions, and the system prompt says so.
-
-### 7.3 Evidence-based answers
-
-- The LLM never calculates. `analyze` computes the derived numbers with pandas, and the LLM only
-  explains them.
-- `verify_claims` checks that every value in `key_numbers` matches a cell in the result set or in the
-  deterministic analysis (with a rounding tolerance).
-- The UI always shows the SQL, the result table, and a chart next to the narrative, so a user can check
-  every claim.
-- Recommendations have to cite the evidence they rely on and be labeled as hypotheses to test, not
-  guaranteed outcomes.
-
-### 7.4 LLM provider abstraction
-
-`mgip.agent.llm.get_chat_model()` wraps `langchain.chat_models.init_chat_model(model=LLM_MODEL,
-model_provider=LLM_PROVIDER, temperature=…, timeout=…, max_retries=…)`. Supported providers ship as
-pip extras: `anthropic` (default), `openai`, `ollama` (local, no API key). Switching providers is a
-change to `.env` only, with no code changes.
+The language model only **reads** a question into a structured
+intent and **words** an answer with evidence placeholders. Code resolves the intent against the
+approved catalog, runs only the 59 approved templates as `mgip_agent` behind the sqlglot validator
+and a read-only executor, computes every number with exact decimals, and verifies every displayed
+claim. The full architecture, security boundaries and evaluation are described
+in [AI_ANALYST.md](AI_ANALYST.md); the security controls in
+[AGENT_SQL_SECURITY.md](AGENT_SQL_SECURITY.md); the catalog and templates in
+[AGENT_SEMANTIC_LAYER.md](AGENT_SEMANTIC_LAYER.md). It also covers the advanced business-intelligence
+capabilities (insights, KPI change diagnosis, follow-up questions, the business performance
+summary), which are off by default (`ANALYST_INSIGHTS`).
 
 ---
 
 ## 8. Power BI
 
-- **Connection:** Get Data → PostgreSQL database, server `localhost:${POSTGRES_PORT}`, database
-  `${POSTGRES_DB}`, user `mgip_bi`, **Import** mode, tables from `mart` only.
-- **Model:** star schema exactly as in §4.3. Mark `dim_date` as the date table. DAX measures are
-  documented in `powerbi/measures.md` and named the same as the KPI IDs.
-- **Pages:** Executive Overview · Funnel & Traffic · Customers & Retention · Seller Performance & Risk ·
-  Product & Pricing · Fulfillment, Cancellations & Returns.
-- **Reconciliation:** each headline measure is checked against the matching `mart.v_kpi_*` view (done
-  in Phase 6), so the BI numbers and the SQL numbers provably agree.
+`powerbi/MGIP.pbip` is generated from code (`powerbi/build/build_pbip.py`), Import
+mode, connecting as `mgip_bi` to `mart` only. 24 tables, 15 single-direction relationships, 92
+explicit measures; pages Executive Overview, Funnel & Traffic, Customer Intelligence, Seller
+Performance & Risk, Product & Pricing, Operations & Fulfillment, plus a KPI Check page and seller and
+customer drill-through pages. `powerbi/build/reconcile.py` re-expresses the measure logic in SQL and
+reconciles all 17 KPIs. Opening and refreshing in Power BI Desktop has not been done by the
+implementer. See [POWERBI.md](POWERBI.md) and [POWERBI_MODEL.md](POWERBI_MODEL.md).
 
 ---
 
-## 9. Configuration, logging, errors, testing
+## 9. Streamlit application
+
+A business-intelligence front end over the approved backend, in `src/mgip/app/`. The app has no SQL, no credentials and no KPI arithmetic of its own:
+
+| Layer | Used for | Interface |
+|---|---|---|
+| Approved query templates via the read-only executor | every number on every page | `Backend.run(template_id, params)`, which uses `runtime.build_analyst`'s runner: `run_template` as `mgip_agent`, read-only, with timeout and row/byte caps |
+| Semantic layer | KPI cards, aliases, breakdowns, unsupported reasons, concepts | `backend.layer` (`kpi_card`, `templates_for`, catalog) |
+| Deterministic analysis | values, year-on-year changes, shares, formatting | `ops.kpi_value`, `ops.compare`, `ops.contribution`, `format_value` (in `app/services/views.py`) |
+| AI analyst | AI answers | `Analyst.ask` via `Backend.ask` (configured LLM) and `Backend.ask_guided` (offline) |
+
+Run with `mgip app` (http://127.0.0.1:8501; see [OPERATIONS.md](OPERATIONS.md)). Without a key for the configured provider, everything works except plain-English questions; guided questions run the same verified pipeline offline.
+
+### Pages
+
+| Page | Content | Templates |
+|---|---|---|
+| **Executive Overview** | 8 KPI cards (GMV, NMV, platform net revenue, take rate, orders, AOV, session conversion, on-time SLA) for a year with year-on-year change; monthly trends | `*.total`, `*.monthly` |
+| **AI Business Analyst** | *Guided question*: type, KPI, dimension, period, comparison, ranking size. *Ask in plain English*: enabled when an LLM is configured, with example questions. Shows the verified answer, outcome banner, evidence (ids and source templates), definitions, period and filters, limitations and caveats, verification, disclaimer | analyst graph: resolve -> templates -> analysis -> verify |
+| **KPI Explorer** | search the 17 KPIs by name or alias; definition, formula, numerator, denominator, NULL handling, minimum population, time basis, breakdowns, filters, edge cases, limitations, caveats, unsupported combinations with reasons, example questions; run any **approved** template through a form generated from the template parameter registry | any of the 59 |
+| **Customer Intelligence** | 90-day repeat rate, month-1 retention, 12-month customer NMV; retention curve; month-N retention, repeat rate and customer NMV by cohort; explanatory concepts | `repeat_purchase_rate_90d.*`, `cohort_retention_rate.*`, `customer_nmv_12m.*` |
+| **Seller Performance & Risk** | rule-based defect rate (observed) with snapshot trend; highest defect rates with rule tier; seller drill-down (defect rate, tier, window, NMV by category); NMV and on-time rankings; the rule tier vs ML probability explanation and the 90-day target | `seller_defect_rate.*`, `nmv.by_seller`, `nmv.by_top_category`, `on_time_delivery_rate.by_seller` |
+| **Business Performance Summary** (only when `ANALYST_INSIGHTS=true`) | six-section summary for a chosen period vs its comparison period, with insights, diagnoses and suggested questions | the same templates through the backend cache; see [AI_ANALYST.md](AI_ANALYST.md#business-performance-summary) |
+| **Operations & Fulfilment** | cancellation, return, delivery days and on-time cards with year-on-year change; monthly trends; cancellation-reason contributions; returns by category; on-time by carrier; delivery days by shipping method, with median and P90 | operations templates |
+
+**Not available yet** (shown as labelled panels): RFM segments, purchase occasions, churn and
+survival, the risk-tier distribution and ML probabilities. Approved aggregate views exist for these,
+but there is **no approved query template** for them. The UI does not work around that with SQL. The
+proposed templates are listed on each panel and await approval:
+- `customer_segments.*`
+- `purchase_occasions.repeat_by_rank`
+- `customer_churn.*`
+- `seller_risk.tier_distribution`
+- `seller_ml_risk.by_seller`
+
+### Design
+
+- **Native components.** Sidebar navigation (`st.navigation`), `st.metric` cards with borders, and
+  Altair charts. Light and dark themes follow the viewer's settings.
+- **Colour.**
+  - Single series use the validated categorical blue; GMV and NMV use slots 1 and 2.
+  - Status colours (rule tiers) are always paired with a text label.
+  - Metric arrows follow each KPI's approved direction: a falling cancellation rate is green.
+- **Charts.** One axis per chart; net revenue gets its own chart rather than a second axis. Axes are
+  formatted like the values (%, $, days). Tooltips show the analysis layer's formatted value. Tables sit next to
+  the charts.
+- **Data states.** NULL, suppressed and censored rows are labelled. Empty selections say "not a value
+  of zero".
+
+### State, caching and performance
+
+- **Shared backend.** One backend per server process (`st.cache_resource`) holds the engine wiring
+  and an in-memory LRU cache (256 entries, 15-minute expiry) of aggregate template results, keyed by template id and
+  validated parameters. Repeated page views do not re-query.
+- **Per session.** Only the last analyst response and widget values are kept. There is no
+  conversation memory or chat history, nothing is persisted, and questions and credentials are never
+  cached.
+- **Loading.** Spinners show while the analyst runs. Backend failures show a fixed message (for
+  example "The database could not run the query.") and never driver text. Parameter validation
+  messages from the semantic layer are shown, because they are the project's own wording.
+
+### Security
+
+- **Imports.** UI modules import no SQLAlchemy, psycopg, `mgip.db`, `mgip.agent.sql`, pipeline or
+  sqlglot code. Only `services/backend.py` uses the runtime wiring. A test enforces this.
+- **Strings.** There is no SQL text, no `core.` / `ops.` / catalog reference and no customer-level
+  field in the UI source. A test enforces this.
+- **Queries.** Only the 59 approved templates can be requested; the forms only offer parameters the
+  template accepts, and the semantic layer validates them again.
+- **HTML.** HTML is rendered only from static CSS, catalog tags and the escaped disclaimer. Database
+  text (seller names, categories) is shown as plain text. A test renders a `<script>` seller name and
+  checks it.
+- **Answers.** Only verified answers are displayed, never an LLM draft. Every outcome is shown
+  distinctly.
+- **Network.** The server binds to `127.0.0.1`, and usage statistics are off.
+
+### Tests (offline; no database, no LLM, no API calls)
+
+| Suite | Covers |
+|---|---|
+| `tests/unit/app/test_app_services.py` | full years; KPI cards from verified evidence; NULL, suppressed and censored states; shares use the analysis layer's additivity rule; result cache; guided pipeline (answered and refused); offline gateway; free text without a model, and with a scripted model; errors; all 59 templates reachable |
+| `tests/unit/app/test_app_screens.py` | every screen and the full app (AppTest) render with the disclaimer; overview cards; guided answer with evidence and verification; explain-change and ranking routes; unsupported options never offered; plain-English disabled without a model; each non-answer outcome; KPI Explorer search, definitions, supported breakdowns and query run; safe error messages; parameter errors; hostile seller names; session state holds only the last response |
+| `tests/unit/app/test_app_security.py` | static checks: imports, SQL text, schema references, customer fields, secrets, HTML sources, localhost binding, no auto-loaded `pages/` folder |
+
+The fake backend (`tests/unit/app/fakes.py`) is the real `AnalystBackend` and analyst graph over a
+deterministic runner, so guided answers are genuinely resolved, analysed and verified.
+
+### Screenshots
+
+`docs/screenshots/` holds captures of the running app on the FULL synthetic dataset, taken with
+headless Edge at 1440 px: `overview`, `analyst` and `analyst-answer`, `kpis-answer`, `customers`,
+`sellers` and `operations`.
+
+### Limitations
+
+- **Missing templates.** The pending sections need new approved query templates (deferred).
+- **Single-turn analyst.** It holds no conversation memory (by design in this phase).
+- **No authentication.** It is a local, single-user demo bound to localhost.
+- **Shared cache.** Cached results and the data window expire after 15 minutes . Restart the app to see a new `mgip transform` immediately.
+- **Plain-English mode unvalidated.** It needs an API key and has not been exercised with a live
+  model; that is the later evaluation phase.
+
+---
+
+## 10. Configuration, logging, errors, testing
 
 - **Settings:** `pydantic-settings` reads `.env` and validates it at startup. Secrets are `SecretStr`
   and never get logged. LLM keys are only required when the agent starts, so the data pipeline runs
@@ -525,35 +435,51 @@ change to `.env` only, with no code changes.
 
 ---
 
-## 10. Key architectural decisions
+## 11. Key architectural decisions
 
 | Decision | Chosen | Alternatives considered | Why |
 |---|---|---|---|
 | Layering | `core` + `mart` + `ops` | raw/staging/intermediate/mart | Parquet already is the raw layer; fewer layers are easier to maintain |
-| Transform tool | Ordered SQL files + Python runner | dbt, Airflow | No extra tooling at this scale; can move to dbt later because the SQL files are already modular |
+| Transform tool | Ordered SQL files + Python runner, one transaction | dbt, Airflow | No extra tooling at this scale; the SQL files are modular, so dbt remains an option |
 | DB driver | psycopg 3 + SQLAlchemy 2 | psycopg2 | Modern, fast `COPY`, maintained |
 | Validation | pandera + explicit relational checks | Great Expectations | Lightweight, code-first, testable |
 | Power BI mode | Import | DirectQuery | Small data, full DAX, fast visuals |
-| Agent DB access | Dedicated read-only role + AST guard | Prompt-only restrictions | Prompts aren't a security boundary; the database is |
-| Agent arithmetic | pandas, not the LLM | LLM computes | LLMs make arithmetic slips, and deterministic numbers can be verified |
-| LLM integration | `init_chat_model` with pip extras | Hand-written per-provider clients | One code path for every provider |
+| Agent query path | 59 approved templates only, validated, read-only role | LLM-generated SQL | Prompts aren't a security boundary; templates make every query reviewable |
+| Agent DB access | Dedicated role, column-level allowlist, AST validator, read-only executor | Prompt-only restrictions | The database and the validator enforce the boundary independently |
+| Agent arithmetic | Exact 50-digit `Decimal` in Python | LLM computes; floats | LLMs make arithmetic slips; exact deterministic numbers can be verified |
+| LLM integration | Official SDKs behind one `LlmGateway` (Anthropic; optional Gemini) | LangChain `init_chat_model` | Structured outputs, explicit retries and error mapping, no hidden sampling parameters |
 | Enums | `TEXT` + `CHECK` | PostgreSQL `ENUM` | Easier to evolve; friendlier for BI and LLMs |
+| Analyst context retrieval | Deterministic catalog lookup (17 KPIs, a small allowlist) | Vector store / RAG | The domain is small and closed; deterministic selection is testable and cacheable |
+| Analyst audit sink | Append-only JSONL with a question hash | `ops` table | The agent process must not hold `mgip_app` credentials; raw questions are not retained |
+| Model outputs | Structured outputs only; no tools, no sampling parameters | Tool calling, free text | Every field is re-validated by code; sampling parameters are rejected by current Claude models |
+| Advanced insights | Deterministic rules over verified evidence, business-materiality thresholds | LLM-discovered insights, significance tests | Reproducible and verifiable; the data are not independent draws, so p-values would overstate certainty |
 | Containers | Docker for PostgreSQL only | Full containerized stack | Power BI Desktop runs on the Windows host anyway; Python stays native for easy debugging |
 
 ---
 
-## 11. Development roadmap
+## 12. Development history
 
-| Phase | Deliverable | Exit criteria |
-|---|---|---|
-| 1. Architecture & scaffolding (done) | This document, repo structure, config, DB roles, healthcheck, KPI catalog schema, attribution reference implementation | `pytest` passes; `python -m mgip.healthcheck` is green |
-| 2. Synthetic data generation (done) | `mgip.generation`, `mgip generate` CLI, profiles, manifest, 191 quality checks | Byte-identical output for a given seed; ~100k orders in `full`; all checks pass |
-| 3. Validation + DB load (done) | `mgip validate`/`load`, pandera + 260 checks, `sql/ddl`, COPY loader, `ops` monitoring | Bad data is rejected with a clear report; load is atomic and idempotent (verified by integration tests) |
-| **4. Mart + KPIs + quality** (done) | `sql/marts`, `sql/kpis`, `sql/quality/mart`, `mgip transform`/`quality`, Python KPI reference | 17 mart + 9 core assertions return 0 rows; all 17 KPIs match the independent reference on DEV and FULL; point-in-time leakage test; FULL transform 34–39 s |
-| 5A. Customer analytics (done) | RFM / segments / churn states and labels / value / behaviour in the mart, `mgip analyze customers` | Exact SQL-Python parity on DEV and FULL; point-in-time leakage test; no model trained |
-| 5B. Return lifecycle (done) | Dated return lifecycle (generator 0.2.0, schema 2.1.0, migration 004); seller-risk component (c) judged on observable rejections | Pre-existing columns identical seed-for-seed; leakage tests on future rejection/refund/request; all-column seller-risk parity; Phase 4 KPIs and 5A outputs unchanged |
-| 5C. Seller-risk ML (done) | Point-in-time features and labels in the mart, chronological purged split, rule/majority baselines, LR + RF, calibration, registry (migration 005), `mgip ml train/predict` | SQL/Python feature and label parity; leakage and cutoff tests; seller-clustered bootstrap vs the rule baseline; reproducible ids and predictions |
-| 5. Analytics + ML (remaining) | Cohort, seller, product, fulfillment analyses; churn and seller-risk models | Figures generated by the CLI; metrics computed and reported with baselines |
-| 6. Power BI | `.pbix`, DAX catalog, screenshots | Measures reconcile with `v_kpi_*` views |
-| 7. AI Business Analyst | LangGraph agent, SQL guard, Streamlit app, audit log | Guard test suite passes; agent role cannot write; a golden-question eval set passes |
-| 8. Hardening & presentation | CI (GitHub Actions), README walkthrough, demo GIF | Clean checkout → `run-all` → dashboards and agent work end to end |
+MGIP was built in reviewed stages: architecture and KPI catalog; data generation; validation and
+loading; the mart and KPI views; customer analytics, the return lifecycle and seller-risk ML; the
+Power BI project; the AI analyst (security, semantic layer, analysis and verification, LLM
+gateway and workflow, Streamlit app, hardening, evaluation framework); and the advanced
+business-intelligence capabilities with their evaluation. The stage history is in Git; this
+documentation describes the resulting system.
+
+## Appendix: former document paths
+
+Source comments and configuration written during development cite documents that were later
+consolidated. Some of those files cannot be edited (applied migrations, hash-recorded configuration),
+so this table maps every former path to its current location.
+
+| Former path | Now in |
+|---|---|
+| `docs/DATA_GENERATION.md`, `DATA_LOADING.md`, `DATA_MART.md`, `RETURN_LIFECYCLE.md`, `MIGRATIONS.md` | [DATA_PLATFORM.md](DATA_PLATFORM.md) (generation, loading, mart, return lifecycle, migrations) |
+| `docs/AGENT_ANALYSIS.md`, `AGENT_ORCHESTRATION.md`, `LLM_PROVIDERS.md` | [AI_ANALYST.md](AI_ANALYST.md) |
+| `docs/PHASE_7_ARCHITECTURE.md` (Phase 7A design; §8 error taxonomy) | [AI_ANALYST.md](AI_ANALYST.md#outcomes-and-error-codes); decisions in §11 above |
+| `docs/PHASE_9_DESIGN.md` (§6.3 rule catalogue, §7 diagnosis method, §12 deferred templates) | [AI_ANALYST.md](AI_ANALYST.md) (business insights, KPI change diagnosis, design rationale and deferred work) |
+| `docs/PHASE_9B_INSIGHT_ENGINE.md`, `PHASE_9C_ROOT_CAUSE.md`, `PHASE_9D_FOLLOW_UPS.md`, `PHASE_9E_BUSINESS_SUMMARY.md` | [AI_ANALYST.md](AI_ANALYST.md) (capabilities); calibration, examples and performance in [EVALUATION.md](EVALUATION.md) |
+| `docs/AGENT_EVALUATION.md`, `PHASE_9F_EVALUATION.md` (§7a: P9-G03), `FINAL_VALIDATION_REPORT.md` | [EVALUATION.md](EVALUATION.md) |
+| `docs/STREAMLIT_APP.md` | §9 above |
+| `docs/FINAL_PROJECT_HANDOVER.md` | [OPERATIONS.md](OPERATIONS.md), [DEMO.md](DEMO.md), the root README |
+
