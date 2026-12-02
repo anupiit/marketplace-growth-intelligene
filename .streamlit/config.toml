@@ -1,0 +1,17 @@
+# MGIP Streamlit app (Phase 7F). Restrained palette; light and dark both follow the viewer's setting.
+[theme]
+primaryColor = "#2a78d6"
+font = "sans serif"
+
+[server]
+headless = true
+# local demo only: never listen on other network interfaces
+address = "127.0.0.1"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+# never show tracebacks (they could include internals); errors are logged server-side
+showErrorDetails = "none"

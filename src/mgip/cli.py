@@ -352,6 +352,30 @@ def init_db() -> None:
     typer.echo(f"applied: {', '.join(applied)}")
 
 
+@app.command("app")
+def run_app(port: int = typer.Option(8501, help="Port for the local Streamlit server")) -> None:
+    """Start the MGIP Streamlit app (Phase 7F) on this machine."""
+    import subprocess  # noqa: PLC0415 (only needed for this command)
+    import sys  # noqa: PLC0415
+
+    script = Path(__file__).resolve().parent / "app" / "main.py"
+    raise typer.Exit(
+        subprocess.call(  # noqa: S603 (fixed argument list, no shell)
+            [
+                sys.executable,
+                "-m",
+                "streamlit",
+                "run",
+                str(script),
+                "--server.port",
+                str(port),
+                "--server.address",
+                "127.0.0.1",
+            ]
+        )
+    )
+
+
 @app.command()
 def healthcheck() -> None:
     """Verify settings, DB roles, schemas and read-only enforcement."""
