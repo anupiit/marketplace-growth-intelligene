@@ -1,0 +1,3102 @@
+{
+  "name": "MGIP",
+  "compatibilityLevel": 1567,
+  "model": {
+    "culture": "en-US",
+    "description": "MGIP marketplace analytics (SYNTHETIC data). Source: PostgreSQL mart schema via the read-only mgip_bi role. No credentials are stored in this file.",
+    "discourageImplicitMeasures": true,
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "sourceQueryCulture": "en-US",
+    "dataAccessOptions": {
+      "legacyRedirects": true,
+      "returnErrorValuesAsNull": true
+    },
+    "tables": [
+      {
+        "name": "Date",
+        "description": "Calendar (mart.dim_date). Marked as the date table.",
+        "lineageTag": "5369b5f8-96ef-551f-8b59-5172b1750959",
+        "columns": [
+          {
+            "name": "Date",
+            "dataType": "dateTime",
+            "sourceColumn": "date_key",
+            "summarizeBy": "none",
+            "lineageTag": "1f1a3b8f-e2b5-5421-8345-350eaddfcb21",
+            "formatString": "d mmm yyyy",
+            "isKey": true
+          },
+          {
+            "name": "Year",
+            "dataType": "int64",
+            "sourceColumn": "year",
+            "summarizeBy": "none",
+            "lineageTag": "5ad6f2b2-d2e4-5437-b727-081783c996f3",
+            "formatString": "0"
+          },
+          {
+            "name": "Quarter",
+            "dataType": "string",
+            "sourceColumn": "quarter_label",
+            "summarizeBy": "none",
+            "lineageTag": "e27aa006-b7ea-5405-926d-423023cc8226"
+          },
+          {
+            "name": "Month",
+            "dataType": "dateTime",
+            "sourceColumn": "month_start",
+            "summarizeBy": "none",
+            "lineageTag": "a794e514-8ba4-5725-be8b-ae2068c24297",
+            "formatString": "mmm yyyy"
+          },
+          {
+            "name": "Month Name",
+            "dataType": "string",
+            "sourceColumn": "month_name",
+            "summarizeBy": "none",
+            "lineageTag": "6e480a5e-6125-578a-a70e-f8fdd47e87d5",
+            "sortByColumn": "Month Number"
+          },
+          {
+            "name": "Month Number",
+            "dataType": "int64",
+            "sourceColumn": "month",
+            "summarizeBy": "none",
+            "lineageTag": "03147cc0-6a88-52d4-809a-7d4c6ec75ba5",
+            "isHidden": true
+          },
+          {
+            "name": "Week Start",
+            "dataType": "dateTime",
+            "sourceColumn": "week_start",
+            "summarizeBy": "none",
+            "lineageTag": "b1cc253a-4e7f-5ab5-b97b-cac4aa754ec0",
+            "formatString": "d mmm yyyy"
+          },
+          {
+            "name": "ISO Week",
+            "dataType": "int64",
+            "sourceColumn": "iso_week",
+            "summarizeBy": "none",
+            "lineageTag": "7b6388af-b3b6-5acc-8449-98ea5ef7ef7e"
+          },
+          {
+            "name": "Day Name",
+            "dataType": "string",
+            "sourceColumn": "day_name",
+            "summarizeBy": "none",
+            "lineageTag": "3b62a124-761d-596b-bd91-6758a4cb72c4",
+            "sortByColumn": "Day Number"
+          },
+          {
+            "name": "Day Number",
+            "dataType": "int64",
+            "sourceColumn": "iso_day_of_week",
+            "summarizeBy": "none",
+            "lineageTag": "6ce6f5a5-18a3-59c5-ab45-ec5c6b904342",
+            "isHidden": true
+          },
+          {
+            "name": "Is Weekend",
+            "dataType": "boolean",
+            "sourceColumn": "is_weekend",
+            "summarizeBy": "none",
+            "lineageTag": "26a061b6-5863-56f0-b254-8e629a718561"
+          },
+          {
+            "name": "Holiday",
+            "dataType": "string",
+            "sourceColumn": "holiday_name",
+            "summarizeBy": "none",
+            "lineageTag": "583cbac6-c21c-5f17-a57c-68e276c31c3a"
+          },
+          {
+            "name": "In Observation Window",
+            "dataType": "boolean",
+            "sourceColumn": "is_in_observation_window",
+            "summarizeBy": "none",
+            "lineageTag": "e3138c64-7d5b-585f-b2f0-a2541e512828"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Date",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"dim_date\"]}[Data],",
+                "    Step1 = Table.AddColumn(Data, \"quarter_label\", each \"Q\" & Text.From([quarter]), type text),",
+                "    Selected = Table.SelectColumns(Step1, {\"date_key\", \"year\", \"quarter_label\", \"month_start\", \"month_name\", \"month\", \"week_start\", \"iso_week\", \"day_name\", \"iso_day_of_week\", \"is_weekend\", \"holiday_name\", \"is_in_observation_window\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"date_key\", type date}, {\"year\", Int64.Type}, {\"quarter_label\", type text}, {\"month_start\", type date}, {\"month_name\", type text}, {\"month\", Int64.Type}, {\"week_start\", type date}, {\"iso_week\", Int64.Type}, {\"day_name\", type text}, {\"iso_day_of_week\", Int64.Type}, {\"is_weekend\", type logical}, {\"holiday_name\", type text}, {\"is_in_observation_window\", type logical}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "dataCategory": "Time"
+      },
+      {
+        "name": "Seller",
+        "description": "Sellers (mart.dim_seller). seller_tier is NOT imported: it has no effective date and is a noisy proxy of a hidden generator variable; risk tiers come from the approved rule policy.",
+        "lineageTag": "e8a497cb-0ec4-5263-9050-fca7b36925c1",
+        "columns": [
+          {
+            "name": "seller_id",
+            "dataType": "int64",
+            "sourceColumn": "seller_id",
+            "summarizeBy": "none",
+            "lineageTag": "59ee628a-994e-5764-937e-f79d575615a8",
+            "isHidden": true,
+            "isKey": true
+          },
+          {
+            "name": "Seller",
+            "dataType": "string",
+            "sourceColumn": "seller_label",
+            "summarizeBy": "none",
+            "lineageTag": "8b3aa45b-24bb-5ace-976e-b1c42bd24a55",
+            "description": "Seller name and id (names are not unique)"
+          },
+          {
+            "name": "Seller Country",
+            "dataType": "string",
+            "sourceColumn": "country",
+            "summarizeBy": "none",
+            "lineageTag": "28b40a8c-c27f-59c5-bd81-740929e0696f"
+          },
+          {
+            "name": "Seller Region",
+            "dataType": "string",
+            "sourceColumn": "region",
+            "summarizeBy": "none",
+            "lineageTag": "690e1ac6-7d00-5c03-89a7-7980f5771487"
+          },
+          {
+            "name": "Seller Primary Category",
+            "dataType": "string",
+            "sourceColumn": "primary_category_name",
+            "summarizeBy": "none",
+            "lineageTag": "26f8e1e4-2222-5519-9216-b9b16b4ba95b"
+          },
+          {
+            "name": "Onboarded",
+            "dataType": "dateTime",
+            "sourceColumn": "onboarded_date",
+            "summarizeBy": "none",
+            "lineageTag": "a8631fbe-02c3-53c5-ae30-0cb5f43937ce",
+            "formatString": "d mmm yyyy"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Seller",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"dim_seller\"]}[Data],",
+                "    Step1 = Table.AddColumn(Data, \"seller_label\", each [seller_name] & \" #\" & Text.From([seller_id]), type text),",
+                "    Selected = Table.SelectColumns(Step1, {\"seller_id\", \"seller_label\", \"country\", \"region\", \"primary_category_name\", \"onboarded_date\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"seller_id\", Int64.Type}, {\"seller_label\", type text}, {\"country\", type text}, {\"region\", type text}, {\"primary_category_name\", type text}, {\"onboarded_date\", type date}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Product",
+        "description": "Products (mart.dim_product); Category = top-level category. Not related to Seller (avoids an ambiguous filter path); sellers reach products only through order lines.",
+        "lineageTag": "5adfcbeb-d4d5-52ab-b301-29e25a93faeb",
+        "columns": [
+          {
+            "name": "product_id",
+            "dataType": "int64",
+            "sourceColumn": "product_id",
+            "summarizeBy": "none",
+            "lineageTag": "a06215fa-d3e0-518c-ba47-a5a01d8d9683",
+            "isHidden": true,
+            "isKey": true
+          },
+          {
+            "name": "Product",
+            "dataType": "string",
+            "sourceColumn": "product_label",
+            "summarizeBy": "none",
+            "lineageTag": "7fdca3ae-4f89-52bb-b772-668687883e7f"
+          },
+          {
+            "name": "Brand",
+            "dataType": "string",
+            "sourceColumn": "brand",
+            "summarizeBy": "none",
+            "lineageTag": "a0809207-af16-55a6-9384-ff0cc54a8b93"
+          },
+          {
+            "name": "Category",
+            "dataType": "string",
+            "sourceColumn": "top_category_name",
+            "summarizeBy": "none",
+            "lineageTag": "04f7403d-9ae0-5c63-9abf-be71bb5e4b61"
+          },
+          {
+            "name": "Subcategory",
+            "dataType": "string",
+            "sourceColumn": "category_name",
+            "summarizeBy": "none",
+            "lineageTag": "fa2c2d1d-2b52-533b-b978-1bb43ac0909c"
+          },
+          {
+            "name": "List Price",
+            "dataType": "decimal",
+            "sourceColumn": "list_price",
+            "summarizeBy": "none",
+            "lineageTag": "052db18d-33ac-52dd-9605-0d083f277384",
+            "formatString": "\\$#,0.00"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Product",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"dim_product\"]}[Data],",
+                "    Step1 = Table.AddColumn(Data, \"product_label\", each [product_name] & \" #\" & Text.From([product_id]), type text),",
+                "    Selected = Table.SelectColumns(Step1, {\"product_id\", \"product_label\", \"brand\", \"top_category_name\", \"category_name\", \"list_price\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"product_id\", Int64.Type}, {\"product_label\", type text}, {\"brand\", type text}, {\"top_category_name\", type text}, {\"category_name\", type text}, {\"list_price\", Currency.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "OrderLines",
+        "description": "Order lines (mart.fct_order_items), period = order date. Value, product and seller measures. Defect flags are the data-end scorecard (not point-in-time).",
+        "lineageTag": "085ead45-816f-5bcd-9c5f-8a716be05eed",
+        "columns": [
+          {
+            "name": "order_item_id",
+            "dataType": "int64",
+            "sourceColumn": "order_item_id",
+            "summarizeBy": "none",
+            "lineageTag": "9b23708f-eeb1-583d-a626-dfe12f15277f",
+            "isHidden": true
+          },
+          {
+            "name": "order_id",
+            "dataType": "int64",
+            "sourceColumn": "order_id",
+            "summarizeBy": "none",
+            "lineageTag": "c43bb3eb-897b-56dd-8fe5-14d450449ba5",
+            "isHidden": true
+          },
+          {
+            "name": "product_id",
+            "dataType": "int64",
+            "sourceColumn": "product_id",
+            "summarizeBy": "none",
+            "lineageTag": "a06215fa-d3e0-518c-ba47-a5a01d8d9683",
+            "isHidden": true
+          },
+          {
+            "name": "seller_id",
+            "dataType": "int64",
+            "sourceColumn": "seller_id",
+            "summarizeBy": "none",
+            "lineageTag": "59ee628a-994e-5764-937e-f79d575615a8",
+            "isHidden": true
+          },
+          {
+            "name": "order_date",
+            "dataType": "dateTime",
+            "sourceColumn": "order_date",
+            "summarizeBy": "none",
+            "lineageTag": "1478a527-a1b1-5772-9288-2739dcea07b0",
+            "isHidden": true
+          },
+          {
+            "name": "is_cancelled_order",
+            "dataType": "boolean",
+            "sourceColumn": "is_cancelled_order",
+            "summarizeBy": "none",
+            "lineageTag": "136353aa-4e12-5a25-948f-a1be3d191f39",
+            "isHidden": true
+          },
+          {
+            "name": "quantity",
+            "dataType": "int64",
+            "sourceColumn": "quantity",
+            "summarizeBy": "none",
+            "lineageTag": "0e4d9ba8-e915-5062-b238-680c1d6bcc77",
+            "isHidden": true
+          },
+          {
+            "name": "discount_amount",
+            "dataType": "decimal",
+            "sourceColumn": "discount_amount",
+            "summarizeBy": "none",
+            "lineageTag": "c7602ab4-4f3f-54b7-a0bc-db98b0f4299e",
+            "isHidden": true
+          },
+          {
+            "name": "line_total",
+            "dataType": "decimal",
+            "sourceColumn": "line_total",
+            "summarizeBy": "none",
+            "lineageTag": "07ce28df-39c2-5736-91a3-1ca88aff795b",
+            "isHidden": true
+          },
+          {
+            "name": "gross_value",
+            "dataType": "decimal",
+            "sourceColumn": "gross_value",
+            "summarizeBy": "none",
+            "lineageTag": "bc15c36a-39be-5189-9f9e-6d7d09c30e7c",
+            "isHidden": true
+          },
+          {
+            "name": "cogs_amount",
+            "dataType": "decimal",
+            "sourceColumn": "cogs_amount",
+            "summarizeBy": "none",
+            "lineageTag": "ca446fd1-fa63-5bea-a960-7b9d2d0dda1b",
+            "isHidden": true
+          },
+          {
+            "name": "nmv_amount",
+            "dataType": "decimal",
+            "sourceColumn": "nmv_amount",
+            "summarizeBy": "none",
+            "lineageTag": "31669df8-47c2-5760-8356-d7e8cb66e83c",
+            "isHidden": true
+          },
+          {
+            "name": "net_revenue_amount",
+            "dataType": "double",
+            "sourceColumn": "net_revenue_amount",
+            "summarizeBy": "none",
+            "lineageTag": "db91447e-cb1c-5cd7-a940-9bc342e738b1",
+            "isHidden": true
+          },
+          {
+            "name": "has_return_request",
+            "dataType": "boolean",
+            "sourceColumn": "has_return_request",
+            "summarizeBy": "none",
+            "lineageTag": "6b9c45b9-72e8-529c-a46f-20248b16001f",
+            "isHidden": true
+          },
+          {
+            "name": "is_kept_line",
+            "dataType": "boolean",
+            "sourceColumn": "is_kept_line",
+            "summarizeBy": "none",
+            "lineageTag": "8c44785c-0a43-56e4-8522-264472ea145b",
+            "isHidden": true
+          },
+          {
+            "name": "is_return_mature",
+            "dataType": "boolean",
+            "sourceColumn": "is_return_mature",
+            "summarizeBy": "none",
+            "lineageTag": "a1214069-be61-5320-9434-ebc5f415531c",
+            "isHidden": true
+          },
+          {
+            "name": "is_seller_fault_cancellation",
+            "dataType": "boolean",
+            "sourceColumn": "is_seller_fault_cancellation",
+            "summarizeBy": "none",
+            "lineageTag": "c169d005-8bac-5318-8ef9-31df998c94a2",
+            "isHidden": true
+          },
+          {
+            "name": "is_late_handling",
+            "dataType": "boolean",
+            "sourceColumn": "is_late_handling",
+            "summarizeBy": "none",
+            "lineageTag": "08dda6d5-3a71-5d4c-bbff-277392ad32c7",
+            "isHidden": true
+          },
+          {
+            "name": "is_seller_fault_return",
+            "dataType": "boolean",
+            "sourceColumn": "is_seller_fault_return",
+            "summarizeBy": "none",
+            "lineageTag": "93506ead-f79f-588f-801b-d6ed2157b75b",
+            "isHidden": true
+          },
+          {
+            "name": "has_negative_verified_review",
+            "dataType": "boolean",
+            "sourceColumn": "has_negative_verified_review",
+            "summarizeBy": "none",
+            "lineageTag": "7cde1937-eb5a-549a-b2d5-39fb43106e5a",
+            "isHidden": true
+          },
+          {
+            "name": "is_defect",
+            "dataType": "boolean",
+            "sourceColumn": "is_defect",
+            "summarizeBy": "none",
+            "lineageTag": "c687496c-d7ab-552a-a23d-64771d1ef317",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "OrderLines",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"fct_order_items\"]}[Data],",
+                "    Selected = Table.SelectColumns(Data, {\"order_item_id\", \"order_id\", \"product_id\", \"seller_id\", \"order_date\", \"is_cancelled_order\", \"quantity\", \"discount_amount\", \"line_total\", \"gross_value\", \"cogs_amount\", \"nmv_amount\", \"net_revenue_amount\", \"has_return_request\", \"is_kept_line\", \"is_return_mature\", \"is_seller_fault_cancellation\", \"is_late_handling\", \"is_seller_fault_return\", \"has_negative_verified_review\", \"is_defect\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"order_item_id\", Int64.Type}, {\"order_id\", Int64.Type}, {\"product_id\", Int64.Type}, {\"seller_id\", Int64.Type}, {\"order_date\", type date}, {\"is_cancelled_order\", type logical}, {\"quantity\", Int64.Type}, {\"discount_amount\", Currency.Type}, {\"line_total\", Currency.Type}, {\"gross_value\", Currency.Type}, {\"cogs_amount\", Currency.Type}, {\"nmv_amount\", Currency.Type}, {\"net_revenue_amount\", type number}, {\"has_return_request\", type logical}, {\"is_kept_line\", type logical}, {\"is_return_mature\", type logical}, {\"is_seller_fault_cancellation\", type logical}, {\"is_late_handling\", type logical}, {\"is_seller_fault_return\", type logical}, {\"has_negative_verified_review\", type logical}, {\"is_defect\", type logical}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Orders",
+        "description": "Orders (mart.fct_orders): attribution coverage. Not related to Seller/Product.",
+        "lineageTag": "95a41771-d382-5fd3-a0d4-1a864873a663",
+        "columns": [
+          {
+            "name": "order_id",
+            "dataType": "int64",
+            "sourceColumn": "order_id",
+            "summarizeBy": "none",
+            "lineageTag": "c43bb3eb-897b-56dd-8fe5-14d450449ba5",
+            "isHidden": true
+          },
+          {
+            "name": "order_date",
+            "dataType": "dateTime",
+            "sourceColumn": "order_date",
+            "summarizeBy": "none",
+            "lineageTag": "1478a527-a1b1-5772-9288-2739dcea07b0",
+            "isHidden": true
+          },
+          {
+            "name": "is_cancelled",
+            "dataType": "boolean",
+            "sourceColumn": "is_cancelled",
+            "summarizeBy": "none",
+            "lineageTag": "ee9a89d9-246f-544d-860a-3228abeb2f40",
+            "isHidden": true
+          },
+          {
+            "name": "Cancellation Reason",
+            "dataType": "string",
+            "sourceColumn": "cancellation_reason",
+            "summarizeBy": "none",
+            "lineageTag": "14a5ee2d-c000-587e-a5da-1e5a53621f43"
+          },
+          {
+            "name": "Attribution",
+            "dataType": "string",
+            "sourceColumn": "attribution_reason",
+            "summarizeBy": "none",
+            "lineageTag": "bb59e22c-df4f-5786-a53f-45e0208da7cf",
+            "description": "Approved conversion-attribution outcome (checkout session rules)"
+          },
+          {
+            "name": "is_attributed",
+            "dataType": "boolean",
+            "sourceColumn": "is_attributed",
+            "summarizeBy": "none",
+            "lineageTag": "a6fd733c-d9e9-5d26-bceb-21a305d5a808",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Orders",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"fct_orders\"]}[Data],",
+                "    Selected = Table.SelectColumns(Data, {\"order_id\", \"order_date\", \"is_cancelled\", \"cancellation_reason\", \"attribution_reason\", \"is_attributed\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"order_id\", Int64.Type}, {\"order_date\", type date}, {\"is_cancelled\", type logical}, {\"cancellation_reason\", type text}, {\"attribution_reason\", type text}, {\"is_attributed\", type logical}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Shipments",
+        "description": "Shipments (mart.fct_shipments), one per order x seller. On-time period = promised date (active relationship); delivery time period = delivered date (inactive, USERELATIONSHIP).",
+        "lineageTag": "9af0595f-b847-5e53-97c5-f5338ac3a048",
+        "columns": [
+          {
+            "name": "shipment_id",
+            "dataType": "int64",
+            "sourceColumn": "shipment_id",
+            "summarizeBy": "none",
+            "lineageTag": "0692e649-e711-5e99-ac41-d742e5fea92d",
+            "isHidden": true
+          },
+          {
+            "name": "seller_id",
+            "dataType": "int64",
+            "sourceColumn": "seller_id",
+            "summarizeBy": "none",
+            "lineageTag": "59ee628a-994e-5764-937e-f79d575615a8",
+            "isHidden": true
+          },
+          {
+            "name": "promised_delivery_date",
+            "dataType": "dateTime",
+            "sourceColumn": "promised_delivery_date",
+            "summarizeBy": "none",
+            "lineageTag": "928de714-c9cc-5692-96f3-a5e50e6476bc",
+            "isHidden": true
+          },
+          {
+            "name": "delivered_date",
+            "dataType": "dateTime",
+            "sourceColumn": "delivered_date",
+            "summarizeBy": "none",
+            "lineageTag": "2f3f4e17-6aca-51f4-bc03-f8e6a4c2b552",
+            "isHidden": true
+          },
+          {
+            "name": "is_due",
+            "dataType": "boolean",
+            "sourceColumn": "is_due",
+            "summarizeBy": "none",
+            "lineageTag": "57ce0275-000c-5113-a4c1-303a3dd4641f",
+            "isHidden": true
+          },
+          {
+            "name": "is_on_time",
+            "dataType": "boolean",
+            "sourceColumn": "is_on_time",
+            "summarizeBy": "none",
+            "lineageTag": "283b0975-1fcb-5d23-a0ae-4cb8fd263ddb",
+            "isHidden": true
+          },
+          {
+            "name": "is_delivered",
+            "dataType": "boolean",
+            "sourceColumn": "is_delivered",
+            "summarizeBy": "none",
+            "lineageTag": "4d493633-9ef4-54c1-99a9-8f0adcb52a7a",
+            "isHidden": true
+          },
+          {
+            "name": "delivery_days",
+            "dataType": "double",
+            "sourceColumn": "delivery_days",
+            "summarizeBy": "none",
+            "lineageTag": "01685282-e03a-54f1-8af1-204b13398449",
+            "isHidden": true
+          },
+          {
+            "name": "handling_hours",
+            "dataType": "double",
+            "sourceColumn": "handling_hours",
+            "summarizeBy": "none",
+            "lineageTag": "1281b965-e5d7-5a06-8c6e-b7213f434337",
+            "isHidden": true
+          },
+          {
+            "name": "Carrier",
+            "dataType": "string",
+            "sourceColumn": "carrier",
+            "summarizeBy": "none",
+            "lineageTag": "a2a88dc7-021e-5d04-bed1-9dd3643f93c3"
+          },
+          {
+            "name": "Shipping Method",
+            "dataType": "string",
+            "sourceColumn": "shipping_method",
+            "summarizeBy": "none",
+            "lineageTag": "8b094573-040b-5245-a486-126263305b7b"
+          },
+          {
+            "name": "Shipment Status",
+            "dataType": "string",
+            "sourceColumn": "shipment_status",
+            "summarizeBy": "none",
+            "lineageTag": "d24e92f8-83d9-5315-b8c8-0fd8ddef7920"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Shipments",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"fct_shipments\"]}[Data],",
+                "    Selected = Table.SelectColumns(Data, {\"shipment_id\", \"seller_id\", \"promised_delivery_date\", \"delivered_date\", \"is_due\", \"is_on_time\", \"is_delivered\", \"delivery_days\", \"handling_hours\", \"carrier\", \"shipping_method\", \"shipment_status\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"shipment_id\", Int64.Type}, {\"seller_id\", Int64.Type}, {\"promised_delivery_date\", type date}, {\"delivered_date\", type date}, {\"is_due\", type logical}, {\"is_on_time\", type logical}, {\"is_delivered\", type logical}, {\"delivery_days\", type number}, {\"handling_hours\", type number}, {\"carrier\", type text}, {\"shipping_method\", type text}, {\"shipment_status\", type text}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Returns",
+        "description": "Return records (mart.fct_returns), period = request date. A request is not a refund: completed refunds are status 'refunded' only.",
+        "lineageTag": "57379cef-2a5b-51c6-9590-4771c90f068e",
+        "columns": [
+          {
+            "name": "return_id",
+            "dataType": "int64",
+            "sourceColumn": "return_id",
+            "summarizeBy": "none",
+            "lineageTag": "0d09e652-e556-5f73-9ad6-9f7c79c015e1",
+            "isHidden": true
+          },
+          {
+            "name": "seller_id",
+            "dataType": "int64",
+            "sourceColumn": "seller_id",
+            "summarizeBy": "none",
+            "lineageTag": "59ee628a-994e-5764-937e-f79d575615a8",
+            "isHidden": true
+          },
+          {
+            "name": "product_id",
+            "dataType": "int64",
+            "sourceColumn": "product_id",
+            "summarizeBy": "none",
+            "lineageTag": "a06215fa-d3e0-518c-ba47-a5a01d8d9683",
+            "isHidden": true
+          },
+          {
+            "name": "requested_date",
+            "dataType": "dateTime",
+            "sourceColumn": "requested_date",
+            "summarizeBy": "none",
+            "lineageTag": "2d052e19-cc93-5d2a-af7e-a3c8c5413227",
+            "isHidden": true
+          },
+          {
+            "name": "Return Reason",
+            "dataType": "string",
+            "sourceColumn": "return_reason",
+            "summarizeBy": "none",
+            "lineageTag": "709036b8-0ba1-56c6-992e-abad0f777566"
+          },
+          {
+            "name": "Return Status",
+            "dataType": "string",
+            "sourceColumn": "return_status",
+            "summarizeBy": "none",
+            "lineageTag": "83cef450-dba7-5e3b-b426-9a71d60ab561",
+            "sortByColumn": "Status Order"
+          },
+          {
+            "name": "Status Order",
+            "dataType": "int64",
+            "sourceColumn": "status_order",
+            "summarizeBy": "none",
+            "lineageTag": "96f9709d-714e-5bf8-bffc-a38721190c30",
+            "isHidden": true
+          },
+          {
+            "name": "is_rejected",
+            "dataType": "boolean",
+            "sourceColumn": "is_rejected",
+            "summarizeBy": "none",
+            "lineageTag": "7cdbc573-5e91-5645-af0a-254f5577f992",
+            "isHidden": true
+          },
+          {
+            "name": "is_completed",
+            "dataType": "boolean",
+            "sourceColumn": "is_completed",
+            "summarizeBy": "none",
+            "lineageTag": "def20a11-1e66-56e1-bfb3-c22391ab3f45",
+            "isHidden": true
+          },
+          {
+            "name": "is_seller_fault",
+            "dataType": "boolean",
+            "sourceColumn": "is_seller_fault",
+            "summarizeBy": "none",
+            "lineageTag": "1783e9ed-d94a-518c-86bb-b6cdb55c6598",
+            "isHidden": true
+          },
+          {
+            "name": "refund_amount",
+            "dataType": "decimal",
+            "sourceColumn": "refund_amount",
+            "summarizeBy": "none",
+            "lineageTag": "2e595e1a-4a6e-5b36-96ca-bef6abdd0ea3",
+            "isHidden": true
+          },
+          {
+            "name": "lifecycle_version",
+            "dataType": "int64",
+            "sourceColumn": "lifecycle_version",
+            "summarizeBy": "none",
+            "lineageTag": "aba869bf-8b9a-55fd-9c56-7cace9a15536",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Returns",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"fct_returns\"]}[Data],",
+                "    Step1 = Table.AddColumn(Data, \"status_order\", each List.PositionOf({\"requested\", \"approved\", \"received\", \"refunded\", \"rejected\"}, [return_status]) + 1, Int64.Type),",
+                "    Selected = Table.SelectColumns(Step1, {\"return_id\", \"seller_id\", \"product_id\", \"requested_date\", \"return_reason\", \"return_status\", \"status_order\", \"is_rejected\", \"is_completed\", \"is_seller_fault\", \"refund_amount\", \"lifecycle_version\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"return_id\", Int64.Type}, {\"seller_id\", Int64.Type}, {\"product_id\", Int64.Type}, {\"requested_date\", type date}, {\"return_reason\", type text}, {\"return_status\", type text}, {\"status_order\", Int64.Type}, {\"is_rejected\", type logical}, {\"is_completed\", type logical}, {\"is_seller_fault\", type logical}, {\"refund_amount\", Currency.Type}, {\"lifecycle_version\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Sessions",
+        "description": "Daily session aggregate (mart.bi_sessions_daily, approved funnel definitions). Sessions carry no product or category.",
+        "lineageTag": "5d3726fb-a40b-575e-9980-63c880ffdd05",
+        "columns": [
+          {
+            "name": "session_date",
+            "dataType": "dateTime",
+            "sourceColumn": "session_date",
+            "summarizeBy": "none",
+            "lineageTag": "25a19d3f-e20e-5ef1-b9f2-3b6ef45e2c19",
+            "isHidden": true
+          },
+          {
+            "name": "Channel",
+            "dataType": "string",
+            "sourceColumn": "channel",
+            "summarizeBy": "none",
+            "lineageTag": "4e3824a9-0ea4-52b7-b541-4dee05a2cca9"
+          },
+          {
+            "name": "Device",
+            "dataType": "string",
+            "sourceColumn": "device_type",
+            "summarizeBy": "none",
+            "lineageTag": "dd5fa779-6833-52fd-808b-7795ed3603cf"
+          },
+          {
+            "name": "Landing Page",
+            "dataType": "string",
+            "sourceColumn": "landing_page_type",
+            "summarizeBy": "none",
+            "lineageTag": "1e171b12-0e81-5564-9214-786e4e0dd5f1"
+          },
+          {
+            "name": "Visitor Type",
+            "dataType": "string",
+            "sourceColumn": "visitor_type",
+            "summarizeBy": "none",
+            "lineageTag": "196d73ca-c3eb-5208-b605-34cf99b7ecc2"
+          },
+          {
+            "name": "Traffic Type",
+            "dataType": "string",
+            "sourceColumn": "traffic_type",
+            "summarizeBy": "none",
+            "lineageTag": "f074e784-184c-5945-823c-9a451caa69e2"
+          },
+          {
+            "name": "sessions",
+            "dataType": "int64",
+            "sourceColumn": "sessions",
+            "summarizeBy": "none",
+            "lineageTag": "48f3e76e-781a-5c34-b7a9-176257576d7d",
+            "isHidden": true
+          },
+          {
+            "name": "eligible_sessions",
+            "dataType": "int64",
+            "sourceColumn": "eligible_sessions",
+            "summarizeBy": "none",
+            "lineageTag": "440d5844-822a-575f-b956-0f77e6104400",
+            "isHidden": true
+          },
+          {
+            "name": "cart_sessions",
+            "dataType": "int64",
+            "sourceColumn": "cart_sessions",
+            "summarizeBy": "none",
+            "lineageTag": "277c2368-248f-5b95-8595-a05ec4593615",
+            "isHidden": true
+          },
+          {
+            "name": "converted_sessions",
+            "dataType": "int64",
+            "sourceColumn": "converted_sessions",
+            "summarizeBy": "none",
+            "lineageTag": "41f89ead-099a-5b58-a6b4-85926e8c1cc7",
+            "isHidden": true
+          },
+          {
+            "name": "abandoned_cart_sessions",
+            "dataType": "int64",
+            "sourceColumn": "abandoned_cart_sessions",
+            "summarizeBy": "none",
+            "lineageTag": "f282b07a-700f-5a9d-b944-c186b083ff70",
+            "isHidden": true
+          },
+          {
+            "name": "attributed_orders",
+            "dataType": "int64",
+            "sourceColumn": "attributed_orders",
+            "summarizeBy": "none",
+            "lineageTag": "d7430d13-f4e5-578d-8980-7578d9af803f",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Sessions",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"bi_sessions_daily\"]}[Data],",
+                "    Step1 = Table.AddColumn(Data, \"visitor_type\", each if [is_anonymous] then \"Anonymous\" else \"Logged in\", type text),",
+                "    Step2 = Table.AddColumn(Step1, \"traffic_type\", each if [is_bot_traffic] then \"Bot (excluded)\" else \"Human\", type text),",
+                "    Selected = Table.SelectColumns(Step2, {\"session_date\", \"channel\", \"device_type\", \"landing_page_type\", \"visitor_type\", \"traffic_type\", \"sessions\", \"eligible_sessions\", \"cart_sessions\", \"converted_sessions\", \"abandoned_cart_sessions\", \"attributed_orders\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"session_date\", type date}, {\"channel\", type text}, {\"device_type\", type text}, {\"landing_page_type\", type text}, {\"visitor_type\", type text}, {\"traffic_type\", type text}, {\"sessions\", Int64.Type}, {\"eligible_sessions\", Int64.Type}, {\"cart_sessions\", Int64.Type}, {\"converted_sessions\", Int64.Type}, {\"abandoned_cart_sessions\", Int64.Type}, {\"attributed_orders\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "SellerRiskLatest",
+        "description": "One row per seller at the data-end snapshot (mart.bi_seller_risk_latest): approved rule tier and, separately, the selected model's probability. 'Recent' = model inputs over [T-90 d, T).",
+        "lineageTag": "81fb3178-47e9-502e-bffc-4a1f249b637b",
+        "columns": [
+          {
+            "name": "seller_id",
+            "dataType": "int64",
+            "sourceColumn": "seller_id",
+            "summarizeBy": "none",
+            "lineageTag": "59ee628a-994e-5764-937e-f79d575615a8",
+            "isHidden": true
+          },
+          {
+            "name": "Risk Snapshot",
+            "dataType": "dateTime",
+            "sourceColumn": "snapshot_date",
+            "summarizeBy": "none",
+            "lineageTag": "f8e58563-2dff-5673-b6f4-2c5d7bc29ca8",
+            "formatString": "d mmm yyyy"
+          },
+          {
+            "name": "Risk Tier",
+            "dataType": "string",
+            "sourceColumn": "risk_tier",
+            "summarizeBy": "none",
+            "lineageTag": "642450c6-e53e-50aa-9926-2251382efa24",
+            "sortByColumn": "Tier Order"
+          },
+          {
+            "name": "Tier Order",
+            "dataType": "int64",
+            "sourceColumn": "tier_order",
+            "summarizeBy": "none",
+            "lineageTag": "d8e65cab-92d7-5729-bfed-e32fbb155ef9",
+            "isHidden": true
+          },
+          {
+            "name": "Has Sufficient Data",
+            "dataType": "boolean",
+            "sourceColumn": "has_sufficient_data",
+            "summarizeBy": "none",
+            "lineageTag": "0208c5a2-a8f1-5a5d-812f-48a1b2301394"
+          },
+          {
+            "name": "rule_window_lines",
+            "dataType": "int64",
+            "sourceColumn": "rule_window_lines",
+            "summarizeBy": "none",
+            "lineageTag": "db188288-ceac-5431-b3df-aa3a236f4a31",
+            "isHidden": true
+          },
+          {
+            "name": "defect_lines",
+            "dataType": "int64",
+            "sourceColumn": "defect_lines",
+            "summarizeBy": "none",
+            "lineageTag": "e61493a3-1618-5215-ad85-167e2447ae97",
+            "isHidden": true
+          },
+          {
+            "name": "seller_fault_cancel_lines",
+            "dataType": "int64",
+            "sourceColumn": "seller_fault_cancel_lines",
+            "summarizeBy": "none",
+            "lineageTag": "5386b57c-4555-52c1-bca3-671141855e48",
+            "isHidden": true
+          },
+          {
+            "name": "late_handling_lines",
+            "dataType": "int64",
+            "sourceColumn": "late_handling_lines",
+            "summarizeBy": "none",
+            "lineageTag": "fe5e11e3-eb72-573b-a9df-ce11b4c4b91b",
+            "isHidden": true
+          },
+          {
+            "name": "seller_fault_return_lines",
+            "dataType": "int64",
+            "sourceColumn": "seller_fault_return_lines",
+            "summarizeBy": "none",
+            "lineageTag": "b0320700-2f79-5050-bbcc-788f88c346fb",
+            "isHidden": true
+          },
+          {
+            "name": "verified_reviews",
+            "dataType": "int64",
+            "sourceColumn": "verified_reviews",
+            "summarizeBy": "none",
+            "lineageTag": "e1746f40-ba6d-539f-aab4-f1aea12a3c7d",
+            "isHidden": true
+          },
+          {
+            "name": "Seller Defect Rate",
+            "dataType": "double",
+            "sourceColumn": "seller_defect_rate",
+            "summarizeBy": "none",
+            "lineageTag": "7065d53c-df5e-5607-b2a5-ac2177354b4f",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Seller Cancellation Rate",
+            "dataType": "double",
+            "sourceColumn": "seller_cancellation_rate",
+            "summarizeBy": "none",
+            "lineageTag": "b4a751d3-7e10-558d-ae07-fc55512c4cac",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Late Handling Rate",
+            "dataType": "double",
+            "sourceColumn": "late_handling_rate",
+            "summarizeBy": "none",
+            "lineageTag": "b35e8085-86e1-56ba-b6b8-e0cc449cb752",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Fault Return Rate",
+            "dataType": "double",
+            "sourceColumn": "seller_fault_return_rate",
+            "summarizeBy": "none",
+            "lineageTag": "72b0c4ad-20b7-50e2-880f-62a4f59cd9ab",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Avg Verified Rating",
+            "dataType": "double",
+            "sourceColumn": "avg_verified_rating",
+            "summarizeBy": "none",
+            "lineageTag": "35d59455-ca13-5698-9892-aba4b94343b4",
+            "formatString": "0.00"
+          },
+          {
+            "name": "Breached High",
+            "dataType": "string",
+            "sourceColumn": "breached_high",
+            "summarizeBy": "none",
+            "lineageTag": "ecf66499-2ade-5a0a-ab0e-59f7a48709ae"
+          },
+          {
+            "name": "Breached Medium",
+            "dataType": "string",
+            "sourceColumn": "breached_medium",
+            "summarizeBy": "none",
+            "lineageTag": "6dca2b37-fa74-50cc-a358-79e157eb2941"
+          },
+          {
+            "name": "ML Probability",
+            "dataType": "double",
+            "sourceColumn": "ml_probability",
+            "summarizeBy": "none",
+            "lineageTag": "b0b6ea8f-3127-5a70-b40c-077bd172551a",
+            "formatString": "0.0%",
+            "description": "SYNTHETIC risk estimate of entering the high tier within ~90 days; not a guarantee"
+          },
+          {
+            "name": "ML Flagged",
+            "dataType": "boolean",
+            "sourceColumn": "ml_flagged",
+            "summarizeBy": "none",
+            "lineageTag": "6e7aac78-540e-5ee3-b386-dbed2296dc68"
+          },
+          {
+            "name": "ML Status",
+            "dataType": "string",
+            "sourceColumn": "ml_status",
+            "summarizeBy": "none",
+            "lineageTag": "47e8b51f-53cf-58db-9c5e-b804d96c30ba"
+          },
+          {
+            "name": "Model Version",
+            "dataType": "string",
+            "sourceColumn": "model_version",
+            "summarizeBy": "none",
+            "lineageTag": "f2601b61-fcee-5f9a-9b15-0a88dfe9a7b3"
+          },
+          {
+            "name": "decision_threshold",
+            "dataType": "double",
+            "sourceColumn": "decision_threshold",
+            "summarizeBy": "none",
+            "lineageTag": "d4d1620c-737f-55e0-85f8-5fe95f58cccd",
+            "isHidden": true
+          },
+          {
+            "name": "Recent Lines (90d)",
+            "dataType": "int64",
+            "sourceColumn": "lines_90d",
+            "summarizeBy": "none",
+            "lineageTag": "53e6a879-a35d-5531-9c33-e32cc22b87e8",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Recent GMV (90d)",
+            "dataType": "decimal",
+            "sourceColumn": "gmv_90d",
+            "summarizeBy": "none",
+            "lineageTag": "56532467-8c1f-5364-bd0e-e2b10ad9d7b0",
+            "formatString": "\\$#,0"
+          },
+          {
+            "name": "Recent Fault Return Rate",
+            "dataType": "double",
+            "sourceColumn": "fault_return_rate",
+            "summarizeBy": "none",
+            "lineageTag": "0c1f1d5b-530b-563c-b6ae-c54a8fbcc2b8",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Recent Avg Handling Hours",
+            "dataType": "double",
+            "sourceColumn": "avg_handling_hours",
+            "summarizeBy": "none",
+            "lineageTag": "435f9c62-7b4d-5a19-a702-2ad7726e1c9d",
+            "formatString": "0.0"
+          },
+          {
+            "name": "Recent Avg Rating",
+            "dataType": "double",
+            "sourceColumn": "avg_rating",
+            "summarizeBy": "none",
+            "lineageTag": "8a4446d6-dab0-5399-9862-1db2c6e5179d",
+            "formatString": "0.00"
+          },
+          {
+            "name": "Recent Late Handling Rate",
+            "dataType": "double",
+            "sourceColumn": "recent_late_handling_rate",
+            "summarizeBy": "none",
+            "lineageTag": "c0933f19-1481-5ecd-8db8-9e9e517a2708",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Recent Fault Cancel Rate",
+            "dataType": "double",
+            "sourceColumn": "fault_cancel_rate",
+            "summarizeBy": "none",
+            "lineageTag": "3f7f7efe-4c57-5a75-8a54-79a7590b38e4",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Recent Negative Review Share",
+            "dataType": "double",
+            "sourceColumn": "negative_review_share",
+            "summarizeBy": "none",
+            "lineageTag": "37162f94-4cb5-577d-a927-5c1ffa0aa92d",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Recent On-Time Rate",
+            "dataType": "double",
+            "sourceColumn": "on_time_rate",
+            "summarizeBy": "none",
+            "lineageTag": "e21d4669-7a5e-5863-824e-c75ae8280bb3",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Volume Trend",
+            "dataType": "double",
+            "sourceColumn": "volume_trend",
+            "summarizeBy": "none",
+            "lineageTag": "5c1be41c-b082-512b-976e-a6999a26973b",
+            "formatString": "+0.0%;-0.0%;0.0%"
+          },
+          {
+            "name": "Tenure (days)",
+            "dataType": "int64",
+            "sourceColumn": "tenure_days",
+            "summarizeBy": "none",
+            "lineageTag": "151d4c55-0630-58cc-b3c7-3f692f1cbc8a",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Probability Band",
+            "dataType": "string",
+            "sourceColumn": "prob_band",
+            "summarizeBy": "none",
+            "lineageTag": "e2cc35b8-d77b-58d6-a710-b226622953fd",
+            "sortByColumn": "Band Order",
+            "description": "10-point bands of the ML probability; 'not scored' outside the model population"
+          },
+          {
+            "name": "Band Order",
+            "dataType": "int64",
+            "sourceColumn": "band_order",
+            "summarizeBy": "none",
+            "lineageTag": "ef755070-7eaa-5b98-a443-48b8523b5836",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "SellerRiskLatest",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"bi_seller_risk_latest\"]}[Data],",
+                "    Step1 = Table.AddColumn(Data, \"tier_order\", each List.PositionOf({\"high\", \"medium\", \"low\", \"insufficient_data\"}, [risk_tier]) + 1, Int64.Type),",
+                "    Step2 = Table.AddColumn(Step1, \"band_order\", each if [ml_probability] = null then 99 else List.Min({9, Number.RoundDown(Number.From([ml_probability]) * 10)}), Int64.Type),",
+                "    Step3 = Table.AddColumn(Step2, \"prob_band\", each if [band_order] = 99 then \"not scored\" else Text.From([band_order] * 10) & \"–\" & Text.From([band_order] * 10 + 10) & \"%\", type text),",
+                "    Selected = Table.SelectColumns(Step3, {\"seller_id\", \"snapshot_date\", \"risk_tier\", \"tier_order\", \"has_sufficient_data\", \"rule_window_lines\", \"defect_lines\", \"seller_fault_cancel_lines\", \"late_handling_lines\", \"seller_fault_return_lines\", \"verified_reviews\", \"seller_defect_rate\", \"seller_cancellation_rate\", \"late_handling_rate\", \"seller_fault_return_rate\", \"avg_verified_rating\", \"breached_high\", \"breached_medium\", \"ml_probability\", \"ml_flagged\", \"ml_status\", \"model_version\", \"decision_threshold\", \"lines_90d\", \"gmv_90d\", \"fault_return_rate\", \"avg_handling_hours\", \"avg_rating\", \"recent_late_handling_rate\", \"fault_cancel_rate\", \"negative_review_share\", \"on_time_rate\", \"volume_trend\", \"tenure_days\", \"prob_band\", \"band_order\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"seller_id\", Int64.Type}, {\"snapshot_date\", type date}, {\"risk_tier\", type text}, {\"tier_order\", Int64.Type}, {\"has_sufficient_data\", type logical}, {\"rule_window_lines\", Int64.Type}, {\"defect_lines\", Int64.Type}, {\"seller_fault_cancel_lines\", Int64.Type}, {\"late_handling_lines\", Int64.Type}, {\"seller_fault_return_lines\", Int64.Type}, {\"verified_reviews\", Int64.Type}, {\"seller_defect_rate\", type number}, {\"seller_cancellation_rate\", type number}, {\"late_handling_rate\", type number}, {\"seller_fault_return_rate\", type number}, {\"avg_verified_rating\", type number}, {\"breached_high\", type text}, {\"breached_medium\", type text}, {\"ml_probability\", type number}, {\"ml_flagged\", type logical}, {\"ml_status\", type text}, {\"model_version\", type text}, {\"decision_threshold\", type number}, {\"lines_90d\", Int64.Type}, {\"gmv_90d\", Currency.Type}, {\"fault_return_rate\", type number}, {\"avg_handling_hours\", type number}, {\"avg_rating\", type number}, {\"recent_late_handling_rate\", type number}, {\"fault_cancel_rate\", type number}, {\"negative_review_share\", type number}, {\"on_time_rate\", type number}, {\"volume_trend\", type number}, {\"tenure_days\", Int64.Type}, {\"prob_band\", type text}, {\"band_order\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "SellerRiskHistory",
+        "description": "Approved point-in-time rule tiers for every monthly snapshot (mart.seller_risk_rule_tiers).",
+        "lineageTag": "dca8f56b-c609-5258-9330-e045ff0b1144",
+        "columns": [
+          {
+            "name": "seller_id",
+            "dataType": "int64",
+            "sourceColumn": "seller_id",
+            "summarizeBy": "none",
+            "lineageTag": "59ee628a-994e-5764-937e-f79d575615a8",
+            "isHidden": true
+          },
+          {
+            "name": "Snapshot",
+            "dataType": "dateTime",
+            "sourceColumn": "snapshot_date",
+            "summarizeBy": "none",
+            "lineageTag": "80e46242-0cfa-53f3-b0f3-47247ea3c040",
+            "formatString": "mmm yyyy"
+          },
+          {
+            "name": "Risk Tier",
+            "dataType": "string",
+            "sourceColumn": "risk_tier",
+            "summarizeBy": "none",
+            "lineageTag": "642450c6-e53e-50aa-9926-2251382efa24",
+            "sortByColumn": "Tier Order"
+          },
+          {
+            "name": "Tier Order",
+            "dataType": "int64",
+            "sourceColumn": "tier_order",
+            "summarizeBy": "none",
+            "lineageTag": "d8e65cab-92d7-5729-bfed-e32fbb155ef9",
+            "isHidden": true
+          },
+          {
+            "name": "lines",
+            "dataType": "int64",
+            "sourceColumn": "lines",
+            "summarizeBy": "none",
+            "lineageTag": "9487a5da-1e02-512b-8762-259c31e136a7",
+            "isHidden": true
+          },
+          {
+            "name": "defect_lines",
+            "dataType": "int64",
+            "sourceColumn": "defect_lines",
+            "summarizeBy": "none",
+            "lineageTag": "e61493a3-1618-5215-ad85-167e2447ae97",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "SellerRiskHistory",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"seller_risk_rule_tiers\"]}[Data],",
+                "    Step1 = Table.AddColumn(Data, \"tier_order\", each List.PositionOf({\"high\", \"medium\", \"low\", \"insufficient_data\"}, [risk_tier]) + 1, Int64.Type),",
+                "    Selected = Table.SelectColumns(Step1, {\"seller_id\", \"snapshot_date\", \"risk_tier\", \"tier_order\", \"lines\", \"defect_lines\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"seller_id\", Int64.Type}, {\"snapshot_date\", type date}, {\"risk_tier\", type text}, {\"tier_order\", Int64.Type}, {\"lines\", Int64.Type}, {\"defect_lines\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "MLPredictions",
+        "description": "Selected model's predictions per seller x snapshot (mart.bi_ml_predictions); only sellers low/medium at T are scored.",
+        "lineageTag": "feb4c78a-6c83-57a2-a0c9-2cc233b0bd6a",
+        "columns": [
+          {
+            "name": "seller_id",
+            "dataType": "int64",
+            "sourceColumn": "seller_id",
+            "summarizeBy": "none",
+            "lineageTag": "59ee628a-994e-5764-937e-f79d575615a8",
+            "isHidden": true
+          },
+          {
+            "name": "Prediction Snapshot",
+            "dataType": "dateTime",
+            "sourceColumn": "snapshot_date",
+            "summarizeBy": "none",
+            "lineageTag": "19c1de24-9fc1-55df-8e4c-3947c2e28a5f",
+            "formatString": "mmm yyyy"
+          },
+          {
+            "name": "Split",
+            "dataType": "string",
+            "sourceColumn": "split",
+            "summarizeBy": "none",
+            "lineageTag": "623e93ef-b5d5-5091-aa24-6ad59cb3a2eb"
+          },
+          {
+            "name": "probability",
+            "dataType": "double",
+            "sourceColumn": "probability",
+            "summarizeBy": "none",
+            "lineageTag": "368cd32d-1bca-5016-8b51-0568f56d2876",
+            "isHidden": true
+          },
+          {
+            "name": "predicted_high_risk",
+            "dataType": "boolean",
+            "sourceColumn": "predicted_high_risk",
+            "summarizeBy": "none",
+            "lineageTag": "95546722-a682-5276-a3a9-b32c269a4c2f",
+            "isHidden": true
+          },
+          {
+            "name": "observed_label",
+            "dataType": "int64",
+            "sourceColumn": "observed_label",
+            "summarizeBy": "none",
+            "lineageTag": "6bd27680-fc95-5829-be9a-f3977253fbe6",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "MLPredictions",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"bi_ml_predictions\"]}[Data],",
+                "    Selected = Table.SelectColumns(Data, {\"seller_id\", \"snapshot_date\", \"split\", \"probability\", \"predicted_high_risk\", \"observed_label\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"seller_id\", Int64.Type}, {\"snapshot_date\", type date}, {\"split\", type text}, {\"probability\", type number}, {\"predicted_high_risk\", type logical}, {\"observed_label\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "MLModel",
+        "description": "The model whose predictions are shown (mart.bi_ml_model_current).",
+        "lineageTag": "014d6040-cc8c-51e0-bd11-79e87095c32c",
+        "columns": [
+          {
+            "name": "Model Version",
+            "dataType": "string",
+            "sourceColumn": "model_version",
+            "summarizeBy": "none",
+            "lineageTag": "f2601b61-fcee-5f9a-9b15-0a88dfe9a7b3"
+          },
+          {
+            "name": "Model",
+            "dataType": "string",
+            "sourceColumn": "model_name",
+            "summarizeBy": "none",
+            "lineageTag": "985d8f55-63ca-54e2-9801-672af6538dc3"
+          },
+          {
+            "name": "Decision Threshold",
+            "dataType": "double",
+            "sourceColumn": "decision_threshold",
+            "summarizeBy": "none",
+            "lineageTag": "2024370f-2529-54b3-8cb4-2cd8a69a8e55",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Trained At",
+            "dataType": "dateTime",
+            "sourceColumn": "trained_at",
+            "summarizeBy": "none",
+            "lineageTag": "67f96ce5-6ec1-5a14-a0dc-c84947cc00c4",
+            "formatString": "d mmm yyyy"
+          },
+          {
+            "name": "Training Run",
+            "dataType": "string",
+            "sourceColumn": "training_run_id",
+            "summarizeBy": "none",
+            "lineageTag": "56dfb038-c655-575e-91a5-34418e3d13dc"
+          },
+          {
+            "name": "Feature Set",
+            "dataType": "string",
+            "sourceColumn": "feature_set_id",
+            "summarizeBy": "none",
+            "lineageTag": "36d38fc9-6ce3-5388-bf97-4e00463e773d"
+          },
+          {
+            "name": "Trained On Dataset Run",
+            "dataType": "string",
+            "sourceColumn": "trained_on_run",
+            "summarizeBy": "none",
+            "lineageTag": "7b681558-5533-51eb-b882-8c2eda5c177b"
+          },
+          {
+            "name": "Is Current Data",
+            "dataType": "boolean",
+            "sourceColumn": "is_current_data",
+            "summarizeBy": "none",
+            "lineageTag": "6fb705ba-891c-5da9-b7b8-603382ab14a1",
+            "description": "FALSE: trained on another dataset run; its probabilities are not shown"
+          },
+          {
+            "name": "Test First",
+            "dataType": "dateTime",
+            "sourceColumn": "test_first",
+            "summarizeBy": "none",
+            "lineageTag": "cbaa9332-d65d-5b5e-884a-826110b48bb6",
+            "formatString": "d mmm yyyy"
+          },
+          {
+            "name": "Test Last",
+            "dataType": "dateTime",
+            "sourceColumn": "test_last",
+            "summarizeBy": "none",
+            "lineageTag": "cc8ef182-b6a3-564b-83f5-c9767e4d94a0",
+            "formatString": "d mmm yyyy"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "MLModel",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"bi_ml_model_current\"]}[Data],",
+                "    Selected = Table.SelectColumns(Data, {\"model_version\", \"model_name\", \"decision_threshold\", \"trained_at\", \"training_run_id\", \"feature_set_id\", \"trained_on_run\", \"is_current_data\", \"test_first\", \"test_last\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"model_version\", type text}, {\"model_name\", type text}, {\"decision_threshold\", type number}, {\"trained_at\", type date}, {\"training_run_id\", type text}, {\"feature_set_id\", type text}, {\"trained_on_run\", type text}, {\"is_current_data\", type logical}, {\"test_first\", type date}, {\"test_last\", type date}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "CustomerActivity",
+        "description": "Monthly customer activity (mart.agg_customer_activity_monthly). DATA-END RESTATED: built on final order statuses.",
+        "lineageTag": "fe66d7a1-f96b-59ed-8685-c17972435752",
+        "columns": [
+          {
+            "name": "month_start",
+            "dataType": "dateTime",
+            "sourceColumn": "month_start",
+            "summarizeBy": "none",
+            "lineageTag": "6ec0527e-0928-55ff-b627-f12d363a9c73",
+            "isHidden": true
+          },
+          {
+            "name": "active_customers",
+            "dataType": "int64",
+            "sourceColumn": "active_customers",
+            "summarizeBy": "none",
+            "lineageTag": "6082700f-0cfb-54b0-9385-6872a8325267",
+            "isHidden": true
+          },
+          {
+            "name": "new_customers",
+            "dataType": "int64",
+            "sourceColumn": "new_customers",
+            "summarizeBy": "none",
+            "lineageTag": "14ee55a5-9f3a-5a8c-acde-3ccd2c704c11",
+            "isHidden": true
+          },
+          {
+            "name": "returning_customers",
+            "dataType": "int64",
+            "sourceColumn": "returning_customers",
+            "summarizeBy": "none",
+            "lineageTag": "0a805b1d-388e-5791-a4ec-d40d00fde897",
+            "isHidden": true
+          },
+          {
+            "name": "reactivated_customers",
+            "dataType": "int64",
+            "sourceColumn": "reactivated_customers",
+            "summarizeBy": "none",
+            "lineageTag": "adb030b3-ab3f-51a5-9f82-d62967da6e02",
+            "isHidden": true
+          },
+          {
+            "name": "newly_churned_customers",
+            "dataType": "int64",
+            "sourceColumn": "newly_churned_customers",
+            "summarizeBy": "none",
+            "lineageTag": "4274f076-12ea-56c6-847b-ebdee6413e1a",
+            "isHidden": true
+          },
+          {
+            "name": "nmv_new",
+            "dataType": "decimal",
+            "sourceColumn": "nmv_new",
+            "summarizeBy": "none",
+            "lineageTag": "2eb5bb9b-c655-5c4d-a17d-42c89bd828f6",
+            "isHidden": true
+          },
+          {
+            "name": "nmv_returning",
+            "dataType": "decimal",
+            "sourceColumn": "nmv_returning",
+            "summarizeBy": "none",
+            "lineageTag": "87fad545-c7ea-5418-ae20-18c7d7ac3e6c",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "CustomerActivity",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"agg_customer_activity_monthly\"]}[Data],",
+                "    Selected = Table.SelectColumns(Data, {\"month_start\", \"active_customers\", \"new_customers\", \"returning_customers\", \"reactivated_customers\", \"newly_churned_customers\", \"nmv_new\", \"nmv_returning\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"month_start\", type date}, {\"active_customers\", Int64.Type}, {\"new_customers\", Int64.Type}, {\"returning_customers\", Int64.Type}, {\"reactivated_customers\", Int64.Type}, {\"newly_churned_customers\", Int64.Type}, {\"nmv_new\", Currency.Type}, {\"nmv_returning\", Currency.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "CustomerProfile",
+        "description": "One row per buyer at the data end (mart.bi_customer_profile = agg_customer_profile + UTC purchase dates). Dates come from PostgreSQL as DATE: Power Query never converts a timestamp here, because the PostgreSQL connector exposes TIMESTAMPTZ as a zone-less (possibly local-time) datetime.",
+        "lineageTag": "ab04086f-ebf3-57fc-a455-74279b3b6975",
+        "columns": [
+          {
+            "name": "Customer ID",
+            "dataType": "int64",
+            "sourceColumn": "customer_id",
+            "summarizeBy": "none",
+            "lineageTag": "117ad1e6-1649-5546-b4c1-37f994b6d41c",
+            "formatString": "0"
+          },
+          {
+            "name": "Segment",
+            "dataType": "string",
+            "sourceColumn": "segment_at_snapshot",
+            "summarizeBy": "none",
+            "lineageTag": "6e50f485-0ed7-57d0-9277-55f96d4778a3"
+          },
+          {
+            "name": "Churn State",
+            "dataType": "string",
+            "sourceColumn": "churn_state_at_snapshot",
+            "summarizeBy": "none",
+            "lineageTag": "97f971a1-debb-5f32-89cc-2ef721dfd262"
+          },
+          {
+            "name": "occasions",
+            "dataType": "int64",
+            "sourceColumn": "occasions",
+            "summarizeBy": "none",
+            "lineageTag": "dd03ef4e-a72c-5f17-acdc-c37abc08bc6a",
+            "isHidden": true
+          },
+          {
+            "name": "orders",
+            "dataType": "int64",
+            "sourceColumn": "orders",
+            "summarizeBy": "none",
+            "lineageTag": "3acab933-9a83-53e5-81a8-5489ef7d9cfa",
+            "isHidden": true
+          },
+          {
+            "name": "nmv_total",
+            "dataType": "decimal",
+            "sourceColumn": "nmv_total",
+            "summarizeBy": "none",
+            "lineageTag": "9dcda952-bfc4-5933-a6bb-375d9be62bd9",
+            "isHidden": true
+          },
+          {
+            "name": "net_revenue_total",
+            "dataType": "double",
+            "sourceColumn": "net_revenue_total",
+            "summarizeBy": "none",
+            "lineageTag": "1f0851da-54fb-5cea-be0a-b3ced4f8194b",
+            "isHidden": true
+          },
+          {
+            "name": "merchandise_total",
+            "dataType": "decimal",
+            "sourceColumn": "merchandise_total",
+            "summarizeBy": "none",
+            "lineageTag": "c64903aa-1bbe-5827-80bf-8227f922a1cc",
+            "isHidden": true
+          },
+          {
+            "name": "First Purchase",
+            "dataType": "dateTime",
+            "sourceColumn": "first_purchase_date",
+            "summarizeBy": "none",
+            "lineageTag": "0f1d1527-0540-5630-b5c1-e8c18efa529c",
+            "formatString": "d mmm yyyy",
+            "description": "UTC date of the first purchase occasion (computed in PostgreSQL)"
+          },
+          {
+            "name": "Last Purchase",
+            "dataType": "dateTime",
+            "sourceColumn": "last_purchase_date",
+            "summarizeBy": "none",
+            "lineageTag": "59a1143e-c7df-580a-a893-4f3a4e0bd9ff",
+            "formatString": "d mmm yyyy",
+            "description": "UTC date of the last purchase occasion (computed in PostgreSQL)"
+          },
+          {
+            "name": "Recency (days)",
+            "dataType": "int64",
+            "sourceColumn": "recency_days",
+            "summarizeBy": "none",
+            "lineageTag": "2c35fcd4-34fb-5360-be99-bf229277b3c4",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Tenure (days)",
+            "dataType": "int64",
+            "sourceColumn": "tenure_days",
+            "summarizeBy": "none",
+            "lineageTag": "151d4c55-0630-58cc-b3c7-3f692f1cbc8a",
+            "formatString": "#,0"
+          },
+          {
+            "name": "AOV (merchandise)",
+            "dataType": "double",
+            "sourceColumn": "aov_merchandise",
+            "summarizeBy": "none",
+            "lineageTag": "724fa9db-210b-5ea2-88c8-cb3e0757b884",
+            "formatString": "\\$#,0.00"
+          },
+          {
+            "name": "Repeat NMV Share",
+            "dataType": "double",
+            "sourceColumn": "repeat_nmv_share",
+            "summarizeBy": "none",
+            "lineageTag": "b4f9c21f-dd2e-57ff-9c35-7304eeb5f9d3",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Median Gap (days)",
+            "dataType": "double",
+            "sourceColumn": "median_gap_days",
+            "summarizeBy": "none",
+            "lineageTag": "18e8dc03-035a-500b-9d91-c06de2ac272f",
+            "formatString": "0.0"
+          },
+          {
+            "name": "Purchases per 30 days",
+            "dataType": "double",
+            "sourceColumn": "occasions_per_30d",
+            "summarizeBy": "none",
+            "lineageTag": "735d0006-52ae-5e7d-8564-8520fbe0db84",
+            "formatString": "0.00"
+          },
+          {
+            "name": "Registered Session Conversion",
+            "dataType": "double",
+            "sourceColumn": "registered_session_conversion",
+            "summarizeBy": "none",
+            "lineageTag": "e5683697-7bf0-52c2-a13b-07bd7cc00755",
+            "formatString": "0.0%",
+            "description": "Lower bound: anonymous browsing is linked only at checkout"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "CustomerProfile",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"bi_customer_profile\"]}[Data],",
+                "    Selected = Table.SelectColumns(Data, {\"customer_id\", \"segment_at_snapshot\", \"churn_state_at_snapshot\", \"occasions\", \"orders\", \"nmv_total\", \"net_revenue_total\", \"merchandise_total\", \"first_purchase_date\", \"last_purchase_date\", \"recency_days\", \"tenure_days\", \"aov_merchandise\", \"repeat_nmv_share\", \"median_gap_days\", \"occasions_per_30d\", \"registered_session_conversion\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"customer_id\", Int64.Type}, {\"segment_at_snapshot\", type text}, {\"churn_state_at_snapshot\", type text}, {\"occasions\", Int64.Type}, {\"orders\", Int64.Type}, {\"nmv_total\", Currency.Type}, {\"net_revenue_total\", type number}, {\"merchandise_total\", Currency.Type}, {\"first_purchase_date\", type date}, {\"last_purchase_date\", type date}, {\"recency_days\", Int64.Type}, {\"tenure_days\", Int64.Type}, {\"aov_merchandise\", type number}, {\"repeat_nmv_share\", type number}, {\"median_gap_days\", type number}, {\"occasions_per_30d\", type number}, {\"registered_session_conversion\", type number}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "SegmentSummary",
+        "description": "Point-in-time RFM segments per monthly as-of date (mart.v_customer_segment_summary).",
+        "lineageTag": "7c7e757a-a56c-512b-afc2-ee830288ae30",
+        "columns": [
+          {
+            "name": "As-of Date",
+            "dataType": "dateTime",
+            "sourceColumn": "asof_date",
+            "summarizeBy": "none",
+            "lineageTag": "42685d3e-60a7-5994-8799-670aa74e82b6",
+            "formatString": "mmm yyyy"
+          },
+          {
+            "name": "Segment",
+            "dataType": "string",
+            "sourceColumn": "segment",
+            "summarizeBy": "none",
+            "lineageTag": "2e1eccc6-5846-50d1-a9ea-6148d6f6d96d"
+          },
+          {
+            "name": "customers",
+            "dataType": "int64",
+            "sourceColumn": "customers",
+            "summarizeBy": "none",
+            "lineageTag": "41027b62-e177-52c1-a4c6-5f6afcfc7652",
+            "isHidden": true
+          },
+          {
+            "name": "merchandise_value",
+            "dataType": "double",
+            "sourceColumn": "merchandise_value",
+            "summarizeBy": "none",
+            "lineageTag": "04cad4c6-c4c9-5dbe-b1c8-c89544db8314",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "SegmentSummary",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"v_customer_segment_summary\"]}[Data],",
+                "    Selected = Table.SelectColumns(Data, {\"asof_date\", \"segment\", \"customers\", \"merchandise_value\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"asof_date\", type date}, {\"segment\", type text}, {\"customers\", Int64.Type}, {\"merchandise_value\", type number}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "CustomerStates",
+        "description": "Observed churn states per as-of date (mart.v_customer_state_summary), unpivoted. Observed states, NOT forward outcomes.",
+        "lineageTag": "8490bbb7-882b-5117-855c-6c0867afd6b9",
+        "columns": [
+          {
+            "name": "As-of Date",
+            "dataType": "dateTime",
+            "sourceColumn": "asof_date",
+            "summarizeBy": "none",
+            "lineageTag": "42685d3e-60a7-5994-8799-670aa74e82b6",
+            "formatString": "mmm yyyy"
+          },
+          {
+            "name": "State",
+            "dataType": "string",
+            "sourceColumn": "state",
+            "summarizeBy": "none",
+            "lineageTag": "a439a4f4-6128-5910-80d8-84680376c654"
+          },
+          {
+            "name": "customers",
+            "dataType": "int64",
+            "sourceColumn": "customers",
+            "summarizeBy": "none",
+            "lineageTag": "41027b62-e177-52c1-a4c6-5f6afcfc7652",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "CustomerStates",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"v_customer_state_summary\"]}[Data],",
+                "    Step1 = Table.UnpivotOtherColumns(Table.SelectColumns(Data, {\"asof_date\", \"never_purchased\", \"immature\", \"active\", \"churned\"}), {\"asof_date\"}, \"state\", \"customers\"),",
+                "    Selected = Table.SelectColumns(Step1, {\"asof_date\", \"state\", \"customers\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"asof_date\", type date}, {\"state\", type text}, {\"customers\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "ChurnOutcomes",
+        "description": "FORWARD outcomes within 180 days of each mature as-of date (mart.v_customer_churn_outcomes).",
+        "lineageTag": "377217ba-9e0c-5ab3-ad52-dc67eb57f936",
+        "columns": [
+          {
+            "name": "As-of Date",
+            "dataType": "dateTime",
+            "sourceColumn": "asof_date",
+            "summarizeBy": "none",
+            "lineageTag": "42685d3e-60a7-5994-8799-670aa74e82b6",
+            "formatString": "mmm yyyy"
+          },
+          {
+            "name": "at_risk_population",
+            "dataType": "int64",
+            "sourceColumn": "at_risk_population",
+            "summarizeBy": "none",
+            "lineageTag": "e51510a4-7801-57a4-b252-bbe8549a06f8",
+            "isHidden": true
+          },
+          {
+            "name": "churned",
+            "dataType": "int64",
+            "sourceColumn": "churned",
+            "summarizeBy": "none",
+            "lineageTag": "5b8700b3-78e7-5c4b-91d0-3e3d1430e71a",
+            "isHidden": true
+          },
+          {
+            "name": "churned_population",
+            "dataType": "int64",
+            "sourceColumn": "churned_population",
+            "summarizeBy": "none",
+            "lineageTag": "4b2ed088-dd91-5bce-a6c1-3eb0aab7898a",
+            "isHidden": true
+          },
+          {
+            "name": "reactivated",
+            "dataType": "int64",
+            "sourceColumn": "reactivated",
+            "summarizeBy": "none",
+            "lineageTag": "11d70211-0ed6-5be3-b747-e75f2268471d",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "ChurnOutcomes",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"v_customer_churn_outcomes\"]}[Data],",
+                "    Selected = Table.SelectColumns(Data, {\"asof_date\", \"at_risk_population\", \"churned\", \"churned_population\", \"reactivated\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"asof_date\", type date}, {\"at_risk_population\", Int64.Type}, {\"churned\", Int64.Type}, {\"churned_population\", Int64.Type}, {\"reactivated\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "ValueDeciles",
+        "description": "Customers ranked by data-end NMV in deciles (mart.v_customer_value_contribution).",
+        "lineageTag": "0652be1d-abd8-5914-8168-cad6fd445cb5",
+        "columns": [
+          {
+            "name": "Decile",
+            "dataType": "int64",
+            "sourceColumn": "decile",
+            "summarizeBy": "none",
+            "lineageTag": "6c5d6e9f-de70-5c93-925b-f9f274835736"
+          },
+          {
+            "name": "customers",
+            "dataType": "int64",
+            "sourceColumn": "customers",
+            "summarizeBy": "none",
+            "lineageTag": "41027b62-e177-52c1-a4c6-5f6afcfc7652",
+            "isHidden": true
+          },
+          {
+            "name": "nmv",
+            "dataType": "double",
+            "sourceColumn": "nmv",
+            "summarizeBy": "none",
+            "lineageTag": "eaa65875-4d6a-58fe-9d92-c5bf2c191051",
+            "isHidden": true
+          },
+          {
+            "name": "cumulative_nmv_share",
+            "dataType": "double",
+            "sourceColumn": "cumulative_nmv_share",
+            "summarizeBy": "none",
+            "lineageTag": "5c0bd2d9-30db-5dfd-9002-a1f9366488be",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "ValueDeciles",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"v_customer_value_contribution\"]}[Data],",
+                "    Selected = Table.SelectColumns(Data, {\"decile\", \"customers\", \"nmv\", \"cumulative_nmv_share\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"decile\", Int64.Type}, {\"customers\", Int64.Type}, {\"nmv\", type number}, {\"cumulative_nmv_share\", type number}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "CohortRetention",
+        "description": "Approved cohort retention (mart.v_kpi_cohort_retention). Not fully observed cells stay NULL.",
+        "lineageTag": "71f4240e-021a-5d01-af83-fde0adb22c7d",
+        "columns": [
+          {
+            "name": "Cohort",
+            "dataType": "dateTime",
+            "sourceColumn": "cohort_month",
+            "summarizeBy": "none",
+            "lineageTag": "3f3e0444-a659-5f6e-a9ff-68b00cf6147e",
+            "formatString": "mmm yyyy"
+          },
+          {
+            "name": "Months Since First Order",
+            "dataType": "int64",
+            "sourceColumn": "months_since_first_order",
+            "summarizeBy": "none",
+            "lineageTag": "6d6f93c3-e018-5474-aae2-ab6b1f0cfb7a"
+          },
+          {
+            "name": "cohort_size",
+            "dataType": "int64",
+            "sourceColumn": "cohort_size",
+            "summarizeBy": "none",
+            "lineageTag": "82a527e5-cf83-55e4-aada-63b474832bb4",
+            "isHidden": true
+          },
+          {
+            "name": "active_customers",
+            "dataType": "int64",
+            "sourceColumn": "active_customers",
+            "summarizeBy": "none",
+            "lineageTag": "6082700f-0cfb-54b0-9385-6872a8325267",
+            "isHidden": true
+          },
+          {
+            "name": "is_fully_observed",
+            "dataType": "boolean",
+            "sourceColumn": "is_fully_observed",
+            "summarizeBy": "none",
+            "lineageTag": "92387e5f-1637-5876-9de7-aa8ca1d8c48e",
+            "isHidden": true
+          },
+          {
+            "name": "cohort_retention_rate",
+            "dataType": "double",
+            "sourceColumn": "cohort_retention_rate",
+            "summarizeBy": "none",
+            "lineageTag": "03b47522-7cf2-572f-b933-6423ff5ade10",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "CohortRetention",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"v_kpi_cohort_retention\"]}[Data],",
+                "    Selected = Table.SelectColumns(Data, {\"cohort_month\", \"months_since_first_order\", \"cohort_size\", \"active_customers\", \"is_fully_observed\", \"cohort_retention_rate\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"cohort_month\", type date}, {\"months_since_first_order\", Int64.Type}, {\"cohort_size\", Int64.Type}, {\"active_customers\", Int64.Type}, {\"is_fully_observed\", type logical}, {\"cohort_retention_rate\", type number}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "RepeatPurchase",
+        "description": "Approved 90-day repeat purchase KPI by cohort (mart.v_kpi_repeat_purchase_90d).",
+        "lineageTag": "cd8455dc-0a4e-53eb-a109-a38f8ee42083",
+        "columns": [
+          {
+            "name": "First-Order Cohort",
+            "dataType": "dateTime",
+            "sourceColumn": "cohort_month",
+            "summarizeBy": "none",
+            "lineageTag": "8456a8dc-048c-50c5-898f-e7c219f26138",
+            "formatString": "mmm yyyy"
+          },
+          {
+            "name": "eligible_customers",
+            "dataType": "int64",
+            "sourceColumn": "eligible_customers",
+            "summarizeBy": "none",
+            "lineageTag": "98fc329d-c4f0-5d96-89f7-26982e883976",
+            "isHidden": true
+          },
+          {
+            "name": "repeat_customers",
+            "dataType": "int64",
+            "sourceColumn": "repeat_customers",
+            "summarizeBy": "none",
+            "lineageTag": "bed1a536-8c70-502f-a253-ff0b10f1bc26",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "RepeatPurchase",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"v_kpi_repeat_purchase_90d\"]}[Data],",
+                "    Selected = Table.SelectColumns(Data, {\"cohort_month\", \"eligible_customers\", \"repeat_customers\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"cohort_month\", type date}, {\"eligible_customers\", Int64.Type}, {\"repeat_customers\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "CustomerNMV12m",
+        "description": "Approved 12-month customer NMV KPI by cohort (mart.v_kpi_customer_nmv_12m).",
+        "lineageTag": "50ffb4a2-96db-54c0-831b-662796401884",
+        "columns": [
+          {
+            "name": "First-Order Cohort",
+            "dataType": "dateTime",
+            "sourceColumn": "cohort_month",
+            "summarizeBy": "none",
+            "lineageTag": "8456a8dc-048c-50c5-898f-e7c219f26138",
+            "formatString": "mmm yyyy"
+          },
+          {
+            "name": "eligible_customers",
+            "dataType": "int64",
+            "sourceColumn": "eligible_customers",
+            "summarizeBy": "none",
+            "lineageTag": "98fc329d-c4f0-5d96-89f7-26982e883976",
+            "isHidden": true
+          },
+          {
+            "name": "nmv_12m_total",
+            "dataType": "double",
+            "sourceColumn": "nmv_12m_total",
+            "summarizeBy": "none",
+            "lineageTag": "77388973-e3fa-51d2-9aae-2476782cfcc5",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "CustomerNMV12m",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"v_kpi_customer_nmv_12m\"]}[Data],",
+                "    Selected = Table.SelectColumns(Data, {\"cohort_month\", \"eligible_customers\", \"nmv_12m_total\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"cohort_month\", type date}, {\"eligible_customers\", Int64.Type}, {\"nmv_12m_total\", type number}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "RepeatByRank",
+        "description": "Repeat within 90 days by purchase number (mart.v_repeat_by_occasion_rank; 10 = 10 or more).",
+        "lineageTag": "c30fd00c-0e5f-5e99-9cb2-b4d0fb0e5652",
+        "columns": [
+          {
+            "name": "Purchase Number",
+            "dataType": "int64",
+            "sourceColumn": "occasion_rank",
+            "summarizeBy": "none",
+            "lineageTag": "c8c18c20-1861-5a60-ba3b-42ec74a04a95"
+          },
+          {
+            "name": "eligible_occasions",
+            "dataType": "int64",
+            "sourceColumn": "eligible_occasions",
+            "summarizeBy": "none",
+            "lineageTag": "4198b398-5683-5cb3-8fac-dcd7a7c4feb1",
+            "isHidden": true
+          },
+          {
+            "name": "repeated_within_90d",
+            "dataType": "int64",
+            "sourceColumn": "repeated_within_90d",
+            "summarizeBy": "none",
+            "lineageTag": "e6dde5eb-eb54-5c0b-8b67-0e3f2049fe19",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "RepeatByRank",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"v_repeat_by_occasion_rank\"]}[Data],",
+                "    Selected = Table.SelectColumns(Data, {\"occasion_rank\", \"eligible_occasions\", \"repeated_within_90d\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"occasion_rank\", Int64.Type}, {\"eligible_occasions\", Int64.Type}, {\"repeated_within_90d\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "KPIReference",
+        "description": "Approved KPI values computed in PostgreSQL (mart.v_kpi_summary) for reconciliation.",
+        "lineageTag": "9f00b544-bd56-5804-92e0-721fa441dbdc",
+        "columns": [
+          {
+            "name": "KPI",
+            "dataType": "string",
+            "sourceColumn": "kpi_id",
+            "summarizeBy": "none",
+            "lineageTag": "90fce288-8ec8-544d-af46-5b02e1701a18"
+          },
+          {
+            "name": "Population",
+            "dataType": "string",
+            "sourceColumn": "population",
+            "summarizeBy": "none",
+            "lineageTag": "1b95c8cb-b39f-5c4b-a727-1057080d3900"
+          },
+          {
+            "name": "SQL Numerator",
+            "dataType": "double",
+            "sourceColumn": "numerator",
+            "summarizeBy": "none",
+            "lineageTag": "6e4cd4ed-3f40-5c2c-abaf-4355f5be3b43",
+            "formatString": "#,0.######"
+          },
+          {
+            "name": "SQL Denominator",
+            "dataType": "double",
+            "sourceColumn": "denominator",
+            "summarizeBy": "none",
+            "lineageTag": "c27346bc-c05c-5d74-9317-267fabb3e8e9",
+            "formatString": "#,0.######"
+          },
+          {
+            "name": "SQL Value",
+            "dataType": "double",
+            "sourceColumn": "value",
+            "summarizeBy": "none",
+            "lineageTag": "3408f47b-7baa-51d3-8999-40dd608a42ff",
+            "formatString": "#,0.############"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "KPIReference",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = PostgreSQL.Database(PgServer, PgDatabase),",
+                "    Data = Source{[Schema = \"mart\", Item = \"v_kpi_summary\"]}[Data],",
+                "    Selected = Table.SelectColumns(Data, {\"kpi_id\", \"population\", \"numerator\", \"denominator\", \"value\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"kpi_id\", type text}, {\"population\", type text}, {\"numerator\", type number}, {\"denominator\", type number}, {\"value\", type number}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "_Measures",
+        "description": "All report measures (explicit measures only).",
+        "lineageTag": "b16d13df-b150-58f5-9732-4c7bbdd6a558",
+        "columns": [
+          {
+            "name": "_",
+            "dataType": "string",
+            "isHidden": true,
+            "type": "calculatedTableColumn",
+            "sourceColumn": "[_]",
+            "summarizeBy": "none",
+            "lineageTag": "df814738-6ed0-52b6-9694-fef7c05e6eea"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "_Measures",
+            "mode": "import",
+            "source": {
+              "type": "calculated",
+              "expression": "ROW(\"_\", BLANK())"
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "GMV",
+            "expression": "SUM('OrderLines'[gross_value])",
+            "displayFolder": "1 Value",
+            "description": "KPI gmv: list price x quantity of all lines of all placed orders (all statuses).",
+            "lineageTag": "1476fa66-9838-5b97-b1fe-d649c52e29e8",
+            "formatString": "\\$#,0"
+          },
+          {
+            "name": "NMV",
+            "expression": "SUM('OrderLines'[nmv_amount])",
+            "displayFolder": "1 Value",
+            "description": "KPI nmv: non-cancelled line totals net of completed refunds (refunds assigned to the order period).",
+            "lineageTag": "dda5715e-1086-50c2-afbe-c51214b975f6",
+            "formatString": "\\$#,0"
+          },
+          {
+            "name": "Net Revenue",
+            "expression": "SUM('OrderLines'[net_revenue_amount])",
+            "displayFolder": "1 Value",
+            "description": "KPI net_revenue: platform commission on NMV.",
+            "lineageTag": "d82ab369-7b11-5a62-86ac-7f5ea972b303",
+            "formatString": "\\$#,0"
+          },
+          {
+            "name": "Take Rate",
+            "expression": "DIVIDE([Net Revenue], [NMV])",
+            "displayFolder": "1 Value",
+            "description": "KPI take_rate: net revenue / NMV.",
+            "lineageTag": "790b9a1b-822d-543d-8aac-7ca9378f8b8f",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Orders",
+            "expression": "DISTINCTCOUNT('OrderLines'[order_id])",
+            "displayFolder": "1 Value",
+            "description": "KPI order_count: placed orders, all statuses (with a seller/category filter: orders containing such lines).",
+            "lineageTag": "c0e51a7b-5a35-53c0-ba9c-6e547d9d7bf6",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Merchandise",
+            "expression": "CALCULATE(SUM('OrderLines'[line_total]), 'OrderLines'[is_cancelled_order] = FALSE())",
+            "displayFolder": "1 Value",
+            "description": "Line totals after discounts of non-cancelled orders, before refunds (AOV numerator).",
+            "lineageTag": "74aa78c7-910c-5fae-ad4d-a2d5b9ba4d1d",
+            "formatString": "\\$#,0"
+          },
+          {
+            "name": "Non-cancelled Orders",
+            "expression": "CALCULATE(DISTINCTCOUNT('OrderLines'[order_id]), 'OrderLines'[is_cancelled_order] = FALSE())",
+            "displayFolder": "1 Value",
+            "description": "Non-cancelled orders (AOV denominator).",
+            "lineageTag": "ce2c7b04-a06b-5471-8904-e160393ea84d",
+            "formatString": "#,0"
+          },
+          {
+            "name": "AOV",
+            "expression": "DIVIDE([Merchandise], [Non-cancelled Orders])",
+            "displayFolder": "1 Value",
+            "description": "KPI aov: merchandise of non-cancelled orders / non-cancelled orders.",
+            "lineageTag": "418d3148-4922-5975-b879-628f71f7faf2",
+            "formatString": "\\$#,0.00"
+          },
+          {
+            "name": "Gross Margin Rate",
+            "expression": "DIVIDE(CALCULATE(SUMX('OrderLines', 'OrderLines'[line_total] - 'OrderLines'[cogs_amount]), 'OrderLines'[is_kept_line] = TRUE()), CALCULATE(SUM('OrderLines'[line_total]), 'OrderLines'[is_kept_line] = TRUE()))",
+            "displayFolder": "1 Value",
+            "description": "KPI gross_margin_rate: margin / line totals over kept lines (non-cancelled, no completed return).",
+            "lineageTag": "5aacf756-13be-564a-bb1d-0dd24ef3e7ce",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Sessions",
+            "expression": "SUM('Sessions'[sessions])",
+            "displayFolder": "2 Funnel",
+            "description": "All sessions incl. bot traffic.",
+            "lineageTag": "aae47340-40dc-52bf-ad5d-999c808dd61a",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Eligible Sessions",
+            "expression": "SUM('Sessions'[eligible_sessions])",
+            "displayFolder": "2 Funnel",
+            "description": "Sessions eligible for attribution (bots excluded).",
+            "lineageTag": "5b16659b-1af0-5e41-81f5-60a3c7ce45a0",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Cart Sessions",
+            "expression": "SUM('Sessions'[cart_sessions])",
+            "displayFolder": "2 Funnel",
+            "description": "Eligible sessions with an add-to-cart.",
+            "lineageTag": "c2f9e295-e24e-5c6a-84e9-829f880c07bf",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Converted Sessions",
+            "expression": "SUM('Sessions'[converted_sessions])",
+            "displayFolder": "2 Funnel",
+            "description": "Eligible sessions with >= 1 attributed order.",
+            "lineageTag": "14542dea-3824-5c49-aacc-b771a0b3ab3c",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Abandoned Cart Sessions",
+            "expression": "SUM('Sessions'[abandoned_cart_sessions])",
+            "displayFolder": "2 Funnel",
+            "description": "Cart sessions without conversion.",
+            "lineageTag": "ab21a5bf-18b7-51b3-89d9-c1e0c2e16e02",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Session Filter Not Applicable",
+            "expression": "ISFILTERED('Product') || ISFILTERED('Seller')",
+            "displayFolder": "2 Funnel",
+            "description": "TRUE when a category/product or seller filter is active: sessions cannot be attributed to them.",
+            "lineageTag": "8b3c8981-e8ef-57fb-b076-a3294808b054"
+          },
+          {
+            "name": "Session Conversion Rate",
+            "expression": "IF([Session Filter Not Applicable], BLANK(), DIVIDE([Converted Sessions], [Eligible Sessions]))",
+            "displayFolder": "2 Funnel",
+            "description": "KPI session_conversion_rate: converted / eligible sessions. Lower bound (anonymous browsing linked only at checkout). BLANK under category/seller filters (not attributable).",
+            "lineageTag": "723767a4-640a-58b1-977f-49ef70601cb0",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Cart Abandonment Rate",
+            "expression": "IF([Session Filter Not Applicable], BLANK(), DIVIDE([Abandoned Cart Sessions], [Cart Sessions]))",
+            "displayFolder": "2 Funnel",
+            "description": "KPI cart_abandonment_rate: abandoned / cart sessions. BLANK under category/seller filters.",
+            "lineageTag": "44ca6e66-9e18-5945-a2ae-fcdbc8cbf1d6",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Attributed Orders",
+            "expression": "CALCULATE(COUNTROWS('Orders'), 'Orders'[is_attributed] = TRUE())",
+            "displayFolder": "2 Funnel",
+            "description": "Orders attributed to a checkout session under the approved rules.",
+            "lineageTag": "a336d889-12ac-5a54-bfeb-9ff2206b4791",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Unattributed Orders",
+            "expression": "CALCULATE(COUNTROWS('Orders'), 'Orders'[is_attributed] = FALSE())",
+            "displayFolder": "2 Funnel",
+            "description": "Orders without an attributable session (coverage metric).",
+            "lineageTag": "0daecdf3-bf82-5689-8067-5b0ccc51f63f",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Attribution Coverage",
+            "expression": "DIVIDE([Attributed Orders], COUNTROWS('Orders'))",
+            "displayFolder": "2 Funnel",
+            "description": "Attributed share of placed orders.",
+            "lineageTag": "bdef184c-1772-5128-821c-01503261e7e1",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Conversion Subtitle",
+            "expression": "IF([Session Filter Not Applicable], \"Not attributable to category or seller filters\", \"Eligible sessions · lower bound: anonymous browsing linked only at checkout\")",
+            "displayFolder": "2 Funnel",
+            "description": "Card subtitle explaining BLANK conversion values.",
+            "lineageTag": "30ba022e-f198-55a7-966a-4588c8656833"
+          },
+          {
+            "name": "Buyers",
+            "expression": "COUNTROWS('CustomerProfile')",
+            "displayFolder": "3 Customers",
+            "description": "Customers with >= 1 non-cancelled purchase (data end).",
+            "lineageTag": "6f65426d-9e57-5d20-b169-b657834e41a7",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Repeat Buyers",
+            "expression": "CALCULATE(COUNTROWS('CustomerProfile'), 'CustomerProfile'[occasions] >= 2)",
+            "displayFolder": "3 Customers",
+            "description": "Presentation measure: buyers with >= 2 purchase occasions at the data end.",
+            "lineageTag": "c81af3cc-96b2-5772-851b-4d24205917f9",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Customer Segment Label",
+            "expression": "SELECTEDVALUE('CustomerProfile'[Segment], \"select one customer\")",
+            "displayFolder": "3 Customers",
+            "description": "Segment at the data-end snapshot (drill-through).",
+            "lineageTag": "df3e6571-25ff-5069-a60f-dcbb9396bd21"
+          },
+          {
+            "name": "Customer Churn State Label",
+            "expression": "SELECTEDVALUE('CustomerProfile'[Churn State])",
+            "displayFolder": "3 Customers",
+            "description": "OBSERVED churn state at the data end (not a forward outcome).",
+            "lineageTag": "d37b4afa-93c1-5fa8-a219-a8f6b5910b66"
+          },
+          {
+            "name": "Customer NMV",
+            "expression": "SUM('CustomerProfile'[nmv_total])",
+            "displayFolder": "3 Customers",
+            "description": "Historical customer NMV at the data end.",
+            "lineageTag": "819bbeb2-e676-5f03-b548-2fcbce709d04",
+            "formatString": "\\$#,0"
+          },
+          {
+            "name": "NMV per Buyer",
+            "expression": "DIVIDE([Customer NMV], [Buyers])",
+            "displayFolder": "3 Customers",
+            "description": "Customer NMV / buyers.",
+            "lineageTag": "039ed038-10e4-52aa-b5d8-871074460b13",
+            "formatString": "\\$#,0.00"
+          },
+          {
+            "name": "Repeat Purchase Rate 90d",
+            "expression": "DIVIDE(SUM('RepeatPurchase'[repeat_customers]), SUM('RepeatPurchase'[eligible_customers]))",
+            "displayFolder": "3 Customers",
+            "description": "KPI repeat_purchase_rate_90d (eligible = first order >= 90 days before the data end).",
+            "lineageTag": "a643f9c8-e5d1-51f7-978f-2daea2e5f578",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Customer NMV 12m",
+            "expression": "DIVIDE(SUM('CustomerNMV12m'[nmv_12m_total]), SUM('CustomerNMV12m'[eligible_customers]))",
+            "displayFolder": "3 Customers",
+            "description": "KPI customer_nmv_12m (cohorts with >= 12 months of observation).",
+            "lineageTag": "0b30cb98-8780-5f59-a7c8-5b0180d044f2",
+            "formatString": "\\$#,0.00"
+          },
+          {
+            "name": "New Customers",
+            "expression": "SUM('CustomerActivity'[new_customers])",
+            "displayFolder": "3 Customers",
+            "description": "First purchase in the month (data-end restated).",
+            "lineageTag": "c2408481-be41-5abb-bb5b-e193c74b6bf7",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Returning Customers",
+            "expression": "SUM('CustomerActivity'[returning_customers])",
+            "displayFolder": "3 Customers",
+            "description": "Active and not new (data-end restated).",
+            "lineageTag": "5349bad8-2f36-5980-9e43-15554f81dd93",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Reactivated Customers",
+            "expression": "SUM('CustomerActivity'[reactivated_customers])",
+            "displayFolder": "3 Customers",
+            "description": "Purchase > 180 days after the previous one.",
+            "lineageTag": "6524d4cb-5363-51ab-a00c-3a677ff37bf4",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Newly Churned Customers",
+            "expression": "SUM('CustomerActivity'[newly_churned_customers])",
+            "displayFolder": "3 Customers",
+            "description": "Crossed 180 days without a purchase.",
+            "lineageTag": "a62ca06d-8fd8-5540-8a2d-6a2c6ae0ad81",
+            "formatString": "#,0"
+          },
+          {
+            "name": "NMV New Customers",
+            "expression": "SUM('CustomerActivity'[nmv_new])",
+            "displayFolder": "3 Customers",
+            "description": "NMV of first-time buyers (data-end restated).",
+            "lineageTag": "1b430233-cefa-535f-8222-53cd9a3e7d43",
+            "formatString": "\\$#,0"
+          },
+          {
+            "name": "NMV Returning Customers",
+            "expression": "SUM('CustomerActivity'[nmv_returning])",
+            "displayFolder": "3 Customers",
+            "description": "NMV of returning buyers.",
+            "lineageTag": "87b2b9c8-037f-56e5-bbe3-58ef6b8098b8",
+            "formatString": "\\$#,0"
+          },
+          {
+            "name": "Segment Customers",
+            "expression": "VAR d = MAX('SegmentSummary'[As-of Date]) RETURN CALCULATE(SUM('SegmentSummary'[customers]), 'SegmentSummary'[As-of Date] = d)",
+            "displayFolder": "3 Customers",
+            "description": "Customers per RFM segment at the selected (default: latest) as-of date.",
+            "lineageTag": "5c385c43-dc05-549f-a9ce-d402cc864cca",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Segment Value Share",
+            "expression": "VAR d = MAX('SegmentSummary'[As-of Date]) RETURN CALCULATE(DIVIDE(SUM('SegmentSummary'[merchandise_value]), CALCULATE(SUM('SegmentSummary'[merchandise_value]), REMOVEFILTERS('SegmentSummary'[Segment]))), 'SegmentSummary'[As-of Date] = d)",
+            "displayFolder": "3 Customers",
+            "description": "Share of merchandise value (before refunds) per segment at the as-of date.",
+            "lineageTag": "638e045f-657e-529d-b5a1-34ffaff07f98",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "State Customers",
+            "expression": "VAR d = MAX('CustomerStates'[As-of Date]) RETURN CALCULATE(SUM('CustomerStates'[customers]), 'CustomerStates'[As-of Date] = d)",
+            "displayFolder": "3 Customers",
+            "description": "Customers per observed state (never purchased / immature / active / churned) at the as-of date.",
+            "lineageTag": "5283bff6-e9ab-50c3-a646-95e5bfe0b88d",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Forward Churn Rate",
+            "expression": "DIVIDE(SUM('ChurnOutcomes'[churned]), SUM('ChurnOutcomes'[at_risk_population]))",
+            "displayFolder": "3 Customers",
+            "description": "FORWARD outcome: share of active/immature buyers with no purchase in the next 180 days (mature as-of dates only).",
+            "lineageTag": "af9588d6-e645-5c3f-bcab-fde0b23212e7",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Reactivation Rate",
+            "expression": "DIVIDE(SUM('ChurnOutcomes'[reactivated]), SUM('ChurnOutcomes'[churned_population]))",
+            "displayFolder": "3 Customers",
+            "description": "FORWARD outcome: share of churned buyers who purchase again within 180 days.",
+            "lineageTag": "8957cdd7-95ee-5e24-9184-1f2799b58800",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Top 10% NMV Share",
+            "expression": "CALCULATE(MAX('ValueDeciles'[cumulative_nmv_share]), 'ValueDeciles'[Decile] = 1)",
+            "displayFolder": "3 Customers",
+            "description": "Share of data-end NMV held by the top 10% of customers.",
+            "lineageTag": "b1b70c8e-f0ff-5e8c-bfe2-9e217f08cd49",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Top 20% NMV Share",
+            "expression": "CALCULATE(MAX('ValueDeciles'[cumulative_nmv_share]), 'ValueDeciles'[Decile] = 2)",
+            "displayFolder": "3 Customers",
+            "description": "Share of data-end NMV held by the top 20% of customers.",
+            "lineageTag": "5456a36f-dc18-58a9-868b-f110f953d4f3",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Decile NMV Share",
+            "expression": "DIVIDE(SUM('ValueDeciles'[nmv]), CALCULATE(SUM('ValueDeciles'[nmv]), REMOVEFILTERS('ValueDeciles')))",
+            "displayFolder": "3 Customers",
+            "description": "Share of data-end NMV per customer decile.",
+            "lineageTag": "bd16b12b-d3ec-549f-8e52-c82317b53194",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Cohort Retention",
+            "expression": "VAR obs = CALCULATE(COUNTROWS('CohortRetention'), 'CohortRetention'[is_fully_observed] = TRUE()) RETURN IF(obs > 0, DIVIDE(CALCULATE(SUM('CohortRetention'[active_customers]), 'CohortRetention'[is_fully_observed] = TRUE()), CALCULATE(SUM('CohortRetention'[cohort_size]), 'CohortRetention'[is_fully_observed] = TRUE())))",
+            "displayFolder": "3 Customers",
+            "description": "Approved cohort retention, pooled over fully observed cells only; censored cells stay BLANK (never 0).",
+            "lineageTag": "90d15bef-9d3a-5d80-9871-042df578ae61",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Repeat Rate by Purchase Number",
+            "expression": "DIVIDE(SUM('RepeatByRank'[repeated_within_90d]), SUM('RepeatByRank'[eligible_occasions]))",
+            "displayFolder": "3 Customers",
+            "description": "Share of purchases followed by another within 90 days.",
+            "lineageTag": "dd5fb5d3-257f-5a94-863f-7428e51106c6",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Total Sellers",
+            "expression": "COUNTROWS('SellerRiskLatest')",
+            "displayFolder": "4 Sellers & Risk",
+            "description": "Sellers evaluated at the data-end snapshot.",
+            "lineageTag": "5aa33e5f-eb43-5028-b054-2c6fb5127ebd",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Sellers With Sufficient Data",
+            "expression": "CALCULATE(COUNTROWS('SellerRiskLatest'), 'SellerRiskLatest'[Has Sufficient Data] = TRUE())",
+            "displayFolder": "4 Sellers & Risk",
+            "description": ">= 20 lines in the approved rule window.",
+            "lineageTag": "834d88ab-e9b9-5508-b8ad-775ae4033c3c",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Sellers Insufficient Data",
+            "expression": "[Total Sellers] - [Sellers With Sufficient Data]",
+            "displayFolder": "4 Sellers & Risk",
+            "description": "Below the approved 20-line minimum: no rates, tier 'insufficient_data'.",
+            "lineageTag": "ccde2b9a-0176-5519-aba0-dd5817e0a29f",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Sellers in Tier",
+            "expression": "COUNTROWS('SellerRiskLatest')",
+            "displayFolder": "4 Sellers & Risk",
+            "description": "Seller count (use with Risk Tier).",
+            "lineageTag": "10a301e3-a4eb-5602-8aa4-afe68aba62fc",
+            "formatString": "#,0"
+          },
+          {
+            "name": "High Risk Sellers",
+            "expression": "CALCULATE(COUNTROWS('SellerRiskLatest'), 'SellerRiskLatest'[Risk Tier] = \"high\")",
+            "displayFolder": "4 Sellers & Risk",
+            "description": "Approved rule tier 'high' at the data-end snapshot.",
+            "lineageTag": "4d12b7a0-2c80-53de-8df5-fdab72b7b404",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Seller Defect Rate (Rule)",
+            "expression": "DIVIDE(CALCULATE(SUM('SellerRiskLatest'[defect_lines]), 'SellerRiskLatest'[Has Sufficient Data] = TRUE()), CALCULATE(SUM('SellerRiskLatest'[rule_window_lines]), 'SellerRiskLatest'[Has Sufficient Data] = TRUE()))",
+            "displayFolder": "4 Sellers & Risk",
+            "description": "KPI seller_defect_rate: pooled over sellers with sufficient data, approved trailing window at the data end.",
+            "lineageTag": "2ee8cda0-67cd-53e4-9699-07360dd16d68",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Seller Cancellation Rate (Rule)",
+            "expression": "DIVIDE(CALCULATE(SUM('SellerRiskLatest'[seller_fault_cancel_lines]), 'SellerRiskLatest'[Has Sufficient Data] = TRUE()), CALCULATE(SUM('SellerRiskLatest'[rule_window_lines]), 'SellerRiskLatest'[Has Sufficient Data] = TRUE()))",
+            "displayFolder": "4 Sellers & Risk",
+            "description": "Pooled attributed seller-fault cancellation rate (rule window).",
+            "lineageTag": "c6af2d67-4dab-5698-b026-1fe535744d56",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Late Handling Rate (Rule)",
+            "expression": "DIVIDE(CALCULATE(SUM('SellerRiskLatest'[late_handling_lines]), 'SellerRiskLatest'[Has Sufficient Data] = TRUE()), CALCULATE(SUM('SellerRiskLatest'[rule_window_lines]), 'SellerRiskLatest'[Has Sufficient Data] = TRUE()))",
+            "displayFolder": "4 Sellers & Risk",
+            "description": "Pooled late-handling rate (rule window, COD/prepaid clock).",
+            "lineageTag": "1347710d-c706-53b5-bba2-2a8a8edef59d",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Fault Return Rate (Rule)",
+            "expression": "DIVIDE(CALCULATE(SUM('SellerRiskLatest'[seller_fault_return_lines]), 'SellerRiskLatest'[Has Sufficient Data] = TRUE()), CALCULATE(SUM('SellerRiskLatest'[rule_window_lines]), 'SellerRiskLatest'[Has Sufficient Data] = TRUE()))",
+            "displayFolder": "4 Sellers & Risk",
+            "description": "Pooled seller-fault return rate (observable rejections only, Phase 5B).",
+            "lineageTag": "c0dba84e-4615-5479-99da-5211d1abe14a",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Avg Verified Rating (Rule)",
+            "expression": "DIVIDE(CALCULATE(SUMX('SellerRiskLatest', 'SellerRiskLatest'[Avg Verified Rating] * 'SellerRiskLatest'[verified_reviews]), 'SellerRiskLatest'[Has Sufficient Data] = TRUE()), CALCULATE(SUMX(FILTER('SellerRiskLatest', NOT ISBLANK('SellerRiskLatest'[Avg Verified Rating])), 'SellerRiskLatest'[verified_reviews]), 'SellerRiskLatest'[Has Sufficient Data] = TRUE()))",
+            "displayFolder": "4 Sellers & Risk",
+            "description": "Review-weighted mean verified rating (rule window).",
+            "lineageTag": "123d3c9d-005f-59e6-8ee3-51cefbd83398",
+            "formatString": "0.00"
+          },
+          {
+            "name": "Scored Sellers",
+            "expression": "COUNT('SellerRiskLatest'[ML Probability])",
+            "displayFolder": "4 Sellers & Risk",
+            "description": "Sellers in the model population (low/medium at T) with a probability.",
+            "lineageTag": "0dfb56e0-434b-5d4c-ae38-a180fa95e5e9",
+            "formatString": "#,0"
+          },
+          {
+            "name": "ML Flagged Sellers",
+            "expression": "CALCULATE(COUNTROWS('SellerRiskLatest'), 'SellerRiskLatest'[ML Flagged] = TRUE())",
+            "displayFolder": "4 Sellers & Risk",
+            "description": "Scored sellers at or above the model's validation-chosen threshold.",
+            "lineageTag": "00736b3f-4547-5691-9924-5aae35b452d9",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Mean Estimated Risk",
+            "expression": "AVERAGE('SellerRiskLatest'[ML Probability])",
+            "displayFolder": "4 Sellers & Risk",
+            "description": "Mean SYNTHETIC probability over scored sellers (risk estimate, not a guarantee).",
+            "lineageTag": "956a1e0e-96fe-5654-888f-9e4aae1531f3",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Seller ML Probability",
+            "expression": "MAX('SellerRiskLatest'[ML Probability])",
+            "displayFolder": "4 Sellers & Risk",
+            "description": "Probability for the seller in context; BLANK when not scored (see ML Status).",
+            "lineageTag": "d4fb4866-5f29-539b-ad4c-1d5780cd5f9c",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Model Version Label",
+            "expression": "\"Model \" & SELECTEDVALUE('MLModel'[Model Version], \"none\")",
+            "displayFolder": "4 Sellers & Risk",
+            "description": "Version of the model whose predictions are shown.",
+            "lineageTag": "b929e651-9f49-57f9-bee7-ffad6c9e6f07"
+          },
+          {
+            "name": "Seller Risk Tier",
+            "expression": "SELECTEDVALUE('SellerRiskLatest'[Risk Tier], \"select one seller\")",
+            "displayFolder": "4 Sellers & Risk",
+            "description": "Rule tier of the seller in context (drill-through).",
+            "lineageTag": "bafd9885-f579-5996-8317-064cb650c11a"
+          },
+          {
+            "name": "Seller ML Status",
+            "expression": "SELECTEDVALUE('SellerRiskLatest'[ML Status])",
+            "displayFolder": "4 Sellers & Risk",
+            "description": "Scored, or why the seller is outside the model population.",
+            "lineageTag": "24f930b3-ba8e-559c-b6bd-93fa25c534b1"
+          },
+          {
+            "name": "Seller Prediction Snapshot",
+            "expression": "FORMAT(MAX('SellerRiskLatest'[Risk Snapshot]), \"d mmm yyyy\")",
+            "displayFolder": "4 Sellers & Risk",
+            "description": "Snapshot date of the rule tier and prediction shown.",
+            "lineageTag": "b0932333-d574-5cc1-91f4-7ebd2089df14"
+          },
+          {
+            "name": "Seller Model Version",
+            "expression": "SELECTEDVALUE('SellerRiskLatest'[Model Version], \"no model\")",
+            "displayFolder": "4 Sellers & Risk",
+            "description": "Model version that produced the probability.",
+            "lineageTag": "f1c0c6d9-4445-592a-8ae2-251aaec60abc"
+          },
+          {
+            "name": "Seller Probability Text",
+            "expression": "IF(ISBLANK([Seller ML Probability]), \"not scored\", FORMAT([Seller ML Probability], \"0.0%\") & \" estimated risk\")",
+            "displayFolder": "4 Sellers & Risk",
+            "description": "Probability as text for the drill-through card (a risk estimate, not a guarantee).",
+            "lineageTag": "6e5f6b67-db37-55c6-a8ca-4256581db09c"
+          },
+          {
+            "name": "Sellers by Snapshot Tier",
+            "expression": "COUNTROWS('SellerRiskHistory')",
+            "displayFolder": "4 Sellers & Risk",
+            "description": "Seller count per historical tier.",
+            "lineageTag": "a93f6949-545f-55c6-88f0-f0faa4c54ad2",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Mean Predicted Risk (History)",
+            "expression": "AVERAGE('MLPredictions'[probability])",
+            "displayFolder": "4 Sellers & Risk",
+            "description": "Mean probability per snapshot.",
+            "lineageTag": "71288d26-00c1-5fbd-b082-9c7b89939aa1",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Observed Entry Rate (History)",
+            "expression": "AVERAGE('MLPredictions'[observed_label])",
+            "displayFolder": "4 Sellers & Risk",
+            "description": "Observed share entering high within the horizon (mature labels only).",
+            "lineageTag": "f7de5e51-070d-5069-9ef4-d466bd44572b",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Units Sold",
+            "expression": "CALCULATE(SUM('OrderLines'[quantity]), 'OrderLines'[is_cancelled_order] = FALSE())",
+            "displayFolder": "5 Products",
+            "description": "Units of non-cancelled orders.",
+            "lineageTag": "09c605cb-32c0-50c7-aed2-cd7b333a90c1",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Avg Selling Price",
+            "expression": "DIVIDE([Merchandise], [Units Sold])",
+            "displayFolder": "5 Products",
+            "description": "Presentation measure: merchandise (after discounts) / units, non-cancelled orders.",
+            "lineageTag": "75b753ae-77bb-5149-a75c-adcdc3233095",
+            "formatString": "\\$#,0.00"
+          },
+          {
+            "name": "Discount Rate",
+            "expression": "DIVIDE(CALCULATE(SUM('OrderLines'[discount_amount]), 'OrderLines'[is_cancelled_order] = FALSE()), CALCULATE(SUM('OrderLines'[gross_value]), 'OrderLines'[is_cancelled_order] = FALSE()))",
+            "displayFolder": "5 Products",
+            "description": "Presentation measure: line discounts (incl. allocated order promotions) / list value, non-cancelled orders.",
+            "lineageTag": "8a75220d-88de-5950-b782-5f7bcdc5984d",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Cancelled Line Share",
+            "expression": "DIVIDE(CALCULATE(COUNTROWS('OrderLines'), 'OrderLines'[is_cancelled_order] = TRUE()), COUNTROWS('OrderLines'))",
+            "displayFolder": "5 Products",
+            "description": "Presentation measure: share of lines on cancelled orders.",
+            "lineageTag": "22936b48-7213-579c-8367-7349f8adbd1f",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "NMV Share of Total",
+            "expression": "DIVIDE([NMV], CALCULATE([NMV], REMOVEFILTERS('Product')))",
+            "displayFolder": "5 Products",
+            "description": "NMV share within the current non-product filters.",
+            "lineageTag": "4fdeb59b-93e9-5fa9-8426-39bb3defd2b6",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Due Shipments",
+            "expression": "CALCULATE(COUNTROWS('Shipments'), 'Shipments'[is_due] = TRUE())",
+            "displayFolder": "6 Operations",
+            "description": "Delivered, or promised date passed by the data end (period = promised date).",
+            "lineageTag": "4c2a6c6f-e522-54fc-9f19-06066b852528",
+            "formatString": "#,0"
+          },
+          {
+            "name": "On-time Shipments",
+            "expression": "CALCULATE(COUNTROWS('Shipments'), 'Shipments'[is_on_time] = TRUE())",
+            "displayFolder": "6 Operations",
+            "description": "Delivered on/before the promised date.",
+            "lineageTag": "571a9454-4d44-58ba-923e-d1608ecf8f23",
+            "formatString": "#,0"
+          },
+          {
+            "name": "On-time Delivery Rate",
+            "expression": "IF(ISFILTERED('Product'), BLANK(), DIVIDE([On-time Shipments], [Due Shipments]))",
+            "displayFolder": "6 Operations",
+            "description": "KPI on_time_delivery_rate: on-time / due shipments by promised date. BLANK under a category/product filter (shipments can span categories).",
+            "lineageTag": "1609c074-9e2e-5e1b-b0f3-c461371c1831",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "On-time Subtitle",
+            "expression": "IF(ISFILTERED('Product'), \"Not attributable to category or product filters\", \"Due shipments by promised date\")",
+            "displayFolder": "6 Operations",
+            "description": "Card subtitle explaining BLANK on-time values.",
+            "lineageTag": "2952ec7e-af6c-53e2-9434-37c3e9b06fd4"
+          },
+          {
+            "name": "Avg Delivery Days",
+            "expression": "IF(ISFILTERED('Product'), BLANK(), CALCULATE(DIVIDE(SUM('Shipments'[delivery_days]), COUNTROWS('Shipments')), 'Shipments'[is_delivered] = TRUE(), USERELATIONSHIP('Date'[Date], 'Shipments'[delivered_date])))",
+            "displayFolder": "6 Operations",
+            "description": "KPI avg_delivery_days: (delivered - ordered) days, delivered shipments by delivery date.",
+            "lineageTag": "a0136812-8554-5fef-8c05-6c10264cfc28",
+            "formatString": "0.00"
+          },
+          {
+            "name": "Cancellation Rate",
+            "expression": "DIVIDE(CALCULATE(DISTINCTCOUNT('OrderLines'[order_id]), 'OrderLines'[is_cancelled_order] = TRUE()), [Orders])",
+            "displayFolder": "6 Operations",
+            "description": "KPI cancellation_rate: cancelled / placed orders (seller filter: orders containing the seller's lines).",
+            "lineageTag": "0656679b-f9c8-5c43-9964-fbc98059b09a",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Item Return Rate",
+            "expression": "DIVIDE(CALCULATE(COUNTROWS('OrderLines'), 'OrderLines'[is_return_mature] = TRUE(), 'OrderLines'[has_return_request] = TRUE()), CALCULATE(COUNTROWS('OrderLines'), 'OrderLines'[is_return_mature] = TRUE()))",
+            "displayFolder": "6 Operations",
+            "description": "KPI return_rate: mature delivered lines with a non-rejected return request.",
+            "lineageTag": "81bfa6b5-12ec-5d64-abc8-040cf7594d5e",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Late Handling Share",
+            "expression": "DIVIDE(CALCULATE(COUNTROWS('OrderLines'), 'OrderLines'[is_late_handling] = TRUE()), COUNTROWS('OrderLines'))",
+            "displayFolder": "6 Operations",
+            "description": "DATA-END scorecard: lines handled late / lines (not point-in-time; see the risk page for the policy view).",
+            "lineageTag": "64aaefb6-6ad6-5acb-a064-0b27225e759c",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Defect Line Share",
+            "expression": "DIVIDE(CALCULATE(COUNTROWS('OrderLines'), 'OrderLines'[is_defect] = TRUE()), COUNTROWS('OrderLines'))",
+            "displayFolder": "6 Operations",
+            "description": "DATA-END scorecard: lines with any defect (seller-fault cancellation, late handling, fault return, negative review).",
+            "lineageTag": "586f1d3a-d41d-5ecc-92fb-d39a071dba34",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Return Records",
+            "expression": "COUNTROWS('Returns')",
+            "displayFolder": "6 Operations",
+            "description": "All return records by request date (requests, not refunds).",
+            "lineageTag": "a0ca1eb8-b3ce-512c-af54-c48ac2495aa7",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Completed Refunds",
+            "expression": "CALCULATE(COUNTROWS('Returns'), 'Returns'[is_completed] = TRUE())",
+            "displayFolder": "6 Operations",
+            "description": "Returns in status 'refunded' (completed).",
+            "lineageTag": "24f7957f-d9cd-574c-9f61-bb5c6813f12a",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Refunded Amount",
+            "expression": "CALCULATE(SUM('Returns'[refund_amount]), 'Returns'[is_completed] = TRUE())",
+            "displayFolder": "6 Operations",
+            "description": "Completed refund amounts.",
+            "lineageTag": "94bd24a9-1395-53cf-bbf9-2ebb7d92d514",
+            "formatString": "\\$#,0"
+          },
+          {
+            "name": "Rejected Returns",
+            "expression": "CALCULATE(COUNTROWS('Returns'), 'Returns'[is_rejected] = TRUE())",
+            "displayFolder": "6 Operations",
+            "description": "Rejected requests.",
+            "lineageTag": "60c9bc8d-a4a7-5a5d-a4df-598a19a7b362",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Period Label",
+            "expression": "FORMAT(MIN('Date'[Date]), \"d mmm yyyy\") & \" – \" & FORMAT(MAX('Date'[Date]), \"d mmm yyyy\")",
+            "displayFolder": "9 Labels",
+            "description": "Selected date range.",
+            "lineageTag": "7bef410c-8378-5fdc-930b-433dd861c0d6"
+          },
+          {
+            "name": "Value Trend Title",
+            "expression": "\"GMV vs NMV · \" & [Period Label]",
+            "displayFolder": "9 Labels",
+            "description": "Dynamic chart title.",
+            "lineageTag": "28c596a9-25df-51b6-bb6f-a7134acf85f0"
+          },
+          {
+            "name": "Synthetic Disclaimer",
+            "expression": "\"SYNTHETIC DATA · generated from documented assumptions · not a real marketplace\"",
+            "displayFolder": "9 Labels",
+            "description": "Disclaimer.",
+            "lineageTag": "3fdc3fb9-6006-5f31-9ab6-ffcaace5ea30"
+          },
+          {
+            "name": "Power BI Value",
+            "expression": "VAR k = SELECTEDVALUE('KPIReference'[KPI]) RETURN CALCULATE(SWITCH(k, \"gmv\", [GMV], \"nmv\", [NMV], \"net_revenue\", [Net Revenue], \"take_rate\", [Take Rate], \"order_count\", [Orders], \"aov\", [AOV], \"session_conversion_rate\", [Session Conversion Rate], \"cart_abandonment_rate\", [Cart Abandonment Rate], \"repeat_purchase_rate_90d\", [Repeat Purchase Rate 90d], \"cohort_retention_rate\", CALCULATE([Cohort Retention], 'CohortRetention'[Months Since First Order] = 1), \"customer_nmv_12m\", [Customer NMV 12m], \"gross_margin_rate\", [Gross Margin Rate], \"cancellation_rate\", [Cancellation Rate], \"return_rate\", [Item Return Rate], \"on_time_delivery_rate\", [On-time Delivery Rate], \"avg_delivery_days\", [Avg Delivery Days], \"seller_defect_rate\", [Seller Defect Rate (Rule)]), REMOVEFILTERS())",
+            "displayFolder": "8 Reconciliation",
+            "description": "The same KPI computed by the Power BI measures, with ALL report filters removed.",
+            "lineageTag": "69253d75-fe60-5ed4-a8b8-1b987d83b624",
+            "formatString": "#,0.############"
+          },
+          {
+            "name": "Reconciliation Difference",
+            "expression": "[Power BI Value] - MAX('KPIReference'[SQL Value])",
+            "displayFolder": "8 Reconciliation",
+            "description": "Power BI minus PostgreSQL.",
+            "lineageTag": "9c19cf11-0e00-5698-b31a-428fa97c0de0",
+            "formatString": "0.############"
+          },
+          {
+            "name": "Reconciliation Status",
+            "expression": "VAR sql = MAX('KPIReference'[SQL Value]) VAR d = ABS([Reconciliation Difference]) RETURN IF(ISBLANK([Power BI Value]), \"missing\", IF(d <= 1E-6 * MAX(1, ABS(sql)), \"match\", \"MISMATCH\"))",
+            "displayFolder": "8 Reconciliation",
+            "description": "match = |difference| <= 1e-6 relative (Fixed Decimal/Double storage).",
+            "lineageTag": "62e0e55c-5490-5c64-973f-8615cb19f6d7"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "7cf2a981-97e8-58d1-8499-0b2988aa31b5",
+        "fromTable": "OrderLines",
+        "fromColumn": "order_date",
+        "toTable": "Date",
+        "toColumn": "Date"
+      },
+      {
+        "name": "136cfd0e-de7d-579f-b8bf-451e2e95066c",
+        "fromTable": "OrderLines",
+        "fromColumn": "product_id",
+        "toTable": "Product",
+        "toColumn": "product_id"
+      },
+      {
+        "name": "807e61a1-61bb-5fec-a8e6-ebf9ec1d3e02",
+        "fromTable": "OrderLines",
+        "fromColumn": "seller_id",
+        "toTable": "Seller",
+        "toColumn": "seller_id"
+      },
+      {
+        "name": "488ab87f-d990-5638-9a63-3a4546cae0ef",
+        "fromTable": "Orders",
+        "fromColumn": "order_date",
+        "toTable": "Date",
+        "toColumn": "Date"
+      },
+      {
+        "name": "c30b23a7-8856-5bca-8284-6e12d5a35d14",
+        "fromTable": "Shipments",
+        "fromColumn": "promised_delivery_date",
+        "toTable": "Date",
+        "toColumn": "Date"
+      },
+      {
+        "name": "6de44bed-9947-5934-ab8c-6c58d2696f23",
+        "fromTable": "Shipments",
+        "fromColumn": "delivered_date",
+        "toTable": "Date",
+        "toColumn": "Date",
+        "isActive": false
+      },
+      {
+        "name": "64b012d0-a755-5347-8f70-e7cb5d7411d7",
+        "fromTable": "Shipments",
+        "fromColumn": "seller_id",
+        "toTable": "Seller",
+        "toColumn": "seller_id"
+      },
+      {
+        "name": "60376f6b-0453-563a-9d70-f85c4d5b1101",
+        "fromTable": "Returns",
+        "fromColumn": "requested_date",
+        "toTable": "Date",
+        "toColumn": "Date"
+      },
+      {
+        "name": "c713e4bc-9a06-582b-9034-cfacefdc5dd6",
+        "fromTable": "Returns",
+        "fromColumn": "seller_id",
+        "toTable": "Seller",
+        "toColumn": "seller_id"
+      },
+      {
+        "name": "97b237a8-cc0b-5b1c-9099-cd03c3f57177",
+        "fromTable": "Returns",
+        "fromColumn": "product_id",
+        "toTable": "Product",
+        "toColumn": "product_id"
+      },
+      {
+        "name": "baf204cf-4a23-5e36-bea0-aa507c4056c4",
+        "fromTable": "Sessions",
+        "fromColumn": "session_date",
+        "toTable": "Date",
+        "toColumn": "Date"
+      },
+      {
+        "name": "3e80dd9b-e930-5e5e-88c2-dd6a8cdb4ee3",
+        "fromTable": "CustomerActivity",
+        "fromColumn": "month_start",
+        "toTable": "Date",
+        "toColumn": "Date"
+      },
+      {
+        "name": "5d4ff8d4-7abc-5e70-9b65-7703a66ecaa9",
+        "fromTable": "SellerRiskLatest",
+        "fromColumn": "seller_id",
+        "toTable": "Seller",
+        "toColumn": "seller_id"
+      },
+      {
+        "name": "2eb999bf-10fd-527c-ad44-3f88d19939c1",
+        "fromTable": "SellerRiskHistory",
+        "fromColumn": "seller_id",
+        "toTable": "Seller",
+        "toColumn": "seller_id"
+      },
+      {
+        "name": "96a62592-7913-56ee-a099-36a147922769",
+        "fromTable": "MLPredictions",
+        "fromColumn": "seller_id",
+        "toTable": "Seller",
+        "toColumn": "seller_id"
+      }
+    ],
+    "expressions": [
+      {
+        "name": "PgServer",
+        "kind": "m",
+        "expression": "\"localhost:5433\" meta [IsParameterQuery = true, Type = \"Text\", IsParameterQueryRequired = true]",
+        "description": "PostgreSQL host:port (the Docker container publishes 5433)"
+      },
+      {
+        "name": "PgDatabase",
+        "kind": "m",
+        "expression": "\"marketplace\" meta [IsParameterQuery = true, Type = \"Text\", IsParameterQueryRequired = true]",
+        "description": "Database holding the approved mart schema"
+      }
+    ],
+    "annotations": [
+      {
+        "name": "PBI_ProTooling",
+        "value": "[\"DevMode\"]"
+      }
+    ]
+  }
+}

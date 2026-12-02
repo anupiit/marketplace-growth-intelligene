@@ -1,0 +1,324 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+  "name": "seller_detail_features",
+  "position": {
+    "x": 16,
+    "y": 172,
+    "z": 6000,
+    "width": 616,
+    "height": 500,
+    "tabOrder": 6000
+  },
+  "visual": {
+    "visualType": "multiRowCard",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SellerRiskLatest"
+                    }
+                  },
+                  "Property": "Recent Fault Return Rate"
+                }
+              },
+              "queryRef": "SellerRiskLatest.Recent Fault Return Rate",
+              "nativeQueryRef": "Recent Fault Return Rate"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SellerRiskLatest"
+                    }
+                  },
+                  "Property": "Recent Avg Handling Hours"
+                }
+              },
+              "queryRef": "SellerRiskLatest.Recent Avg Handling Hours",
+              "nativeQueryRef": "Recent Avg Handling Hours"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SellerRiskLatest"
+                    }
+                  },
+                  "Property": "Recent Avg Rating"
+                }
+              },
+              "queryRef": "SellerRiskLatest.Recent Avg Rating",
+              "nativeQueryRef": "Recent Avg Rating"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SellerRiskLatest"
+                    }
+                  },
+                  "Property": "Recent Late Handling Rate"
+                }
+              },
+              "queryRef": "SellerRiskLatest.Recent Late Handling Rate",
+              "nativeQueryRef": "Recent Late Handling Rate"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SellerRiskLatest"
+                    }
+                  },
+                  "Property": "Recent Fault Cancel Rate"
+                }
+              },
+              "queryRef": "SellerRiskLatest.Recent Fault Cancel Rate",
+              "nativeQueryRef": "Recent Fault Cancel Rate"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SellerRiskLatest"
+                    }
+                  },
+                  "Property": "Recent Negative Review Share"
+                }
+              },
+              "queryRef": "SellerRiskLatest.Recent Negative Review Share",
+              "nativeQueryRef": "Recent Negative Review Share"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SellerRiskLatest"
+                    }
+                  },
+                  "Property": "Recent On-Time Rate"
+                }
+              },
+              "queryRef": "SellerRiskLatest.Recent On-Time Rate",
+              "nativeQueryRef": "Recent On-Time Rate"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SellerRiskLatest"
+                    }
+                  },
+                  "Property": "Volume Trend"
+                }
+              },
+              "queryRef": "SellerRiskLatest.Volume Trend",
+              "nativeQueryRef": "Volume Trend"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SellerRiskLatest"
+                    }
+                  },
+                  "Property": "Recent Lines (90d)"
+                }
+              },
+              "queryRef": "SellerRiskLatest.Recent Lines (90d)",
+              "nativeQueryRef": "Recent Lines (90d)"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SellerRiskLatest"
+                    }
+                  },
+                  "Property": "Tenure (days)"
+                }
+              },
+              "queryRef": "SellerRiskLatest.Tenure (days)",
+              "nativeQueryRef": "Tenure (days)"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Model inputs at the snapshot'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#0b0b0b'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "11.0D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Feature values over [T-90 d, T); per-seller contributions are not stored'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#52514e'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "8.0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#ffffff'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0.0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#e7e6e1'"
+                    }
+                  }
+                }
+              }
+            },
+            "radius": {
+              "expr": {
+                "Literal": {
+                  "Value": "6.0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "dropShadow": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

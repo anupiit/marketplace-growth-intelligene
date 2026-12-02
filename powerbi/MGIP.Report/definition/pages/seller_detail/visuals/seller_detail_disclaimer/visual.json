@@ -1,0 +1,36 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+  "name": "seller_detail_disclaimer",
+  "position": {
+    "x": 16,
+    "y": 698,
+    "z": 9000,
+    "width": 900,
+    "height": 20,
+    "tabOrder": 9000
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "SYNTHETIC DATA · generated from documented assumptions · not a real marketplace · ML probabilities are risk estimates, not guarantees",
+                    "textStyle": {
+                      "fontSize": "8pt",
+                      "color": "#6b6a65"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
