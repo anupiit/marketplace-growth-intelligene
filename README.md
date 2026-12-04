@@ -279,3 +279,7 @@ The full script with expected values is in [docs/DEMO.md](docs/DEMO.md).
 | [POWERBI](docs/POWERBI.md) · [POWERBI_MODEL](docs/POWERBI_MODEL.md) · [POWERBI_RECONCILIATION](docs/POWERBI_RECONCILIATION.md) | Power BI report, generated model reference, generated reconciliation |
 | [EVALUATION](docs/EVALUATION.md) | Evaluation methodology and results, security tests, regression, release validation |
 | [OPERATIONS](docs/OPERATIONS.md) · [DEMO](docs/DEMO.md) | Runbook, environment, security checklist, deployment prerequisites; demonstration plan |
+
+## Author
+
+Developed by Anup Kumar with assistance from Claude Code, an AI coding assistant.
